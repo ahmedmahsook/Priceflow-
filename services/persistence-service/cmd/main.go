@@ -19,7 +19,12 @@ import (
 func main() {
 	ctx := context.Background()
 
-	pool, err := database.Connect(ctx, "postgres://priceflow:priceflow@localhost:5433/priceflow?sslmode=disable")
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL == "" {
+		dbURL = "postgres://priceflow:priceflow@localhost:5433/priceflow?sslmode=disable" // local dev fallback
+	}
+
+	pool, err := database.Connect(ctx, dbURL)
 	if err != nil {
 		log.Fatal("failed to connect to db:", err)
 	}

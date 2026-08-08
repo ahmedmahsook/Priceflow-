@@ -1,4 +1,4 @@
-package main 
+package main
 
 import (
 	"log"
@@ -17,7 +17,12 @@ import (
 )
 
 func main() {
-	persistConn, err := grpc.NewClient("localhost:50052", grpc.WithTransportCredentials(insecure.NewCredentials()))
+	persistAddr := os.Getenv("PERSISTENCE_SERVICE_ADDR")
+	if persistAddr == "" {
+		persistAddr = "localhost:50052" // local dev fallback
+	}
+
+	persistConn, err := grpc.NewClient(persistAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		log.Fatalf("failed to connect to persistence service: %v", err)
 	}

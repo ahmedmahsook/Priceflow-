@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package common;
+
+option go_package = "github.com/ahmedmahsook/priceflow/proto/gen";
+
+import "google/protobuf/timestamp.proto";
+
+enum BidStatus {
+  BID_STATUS_UNSPECIFIED = 0;
+  BID_STATUS_ACTIVE = 1;
+  BID_STATUS_MATCHED = 2;
+  BID_STATUS_RELEASED = 3;
+  BID_STATUS_CANCELLED = 4;
+}
+
+enum ItemStatus {
+  ITEM_STATUS_UNSPECIFIED = 0;
+  ITEM_STATUS_OPEN = 1;
+  ITEM_STATUS_CLOSED = 2;
+}
+
+message Bid {
+  string bid_id = 1;
+  string bidder_id = 2;
+  string item_id = 3;
+  int64 price = 4;
+  google.protobuf.Timestamp submitted_at = 5;
+  BidStatus status = 6;
+  int64 sequence_no = 7;
+}
+
+message Item {
+  string item_id = 1;
+  string title = 2;
+  ItemStatus status = 3;
+  google.protobuf.Timestamp close_at = 4;
+}
+
+message Match {
+  string match_id = 1;
+  string item_id = 2;
+  string winning_bid_id = 3;
+  google.protobuf.Timestamp matched_at = 4;
+}

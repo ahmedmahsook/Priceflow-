@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package persistence;
+
+option go_package = "github.com/ahmedmahsook/priceflow/proto/gen";
+
+import "common.proto";
+
+service PersistenceService {
+  rpc SaveBid(SaveBidRequest) returns (SaveBidResponse);
+  rpc UpdateBidStatus(UpdateBidStatusRequest) returns (UpdateBidStatusResponse);
+}
+
+message SaveBidRequest {
+  common.Bid bid = 1;
+  Event event = 2;
+}
+
+message SaveBidResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+message UpdateBidStatusRequest {
+  string bid_id = 1;
+  common.BidStatus status = 2;
+  Event event = 3;
+}
+
+message UpdateBidStatusResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+message Event {
+  string event_id = 1;
+  string event_type = 2;
+  string bid_id = 3;
+  bytes payload = 4;
+  string created_at = 5;
+}

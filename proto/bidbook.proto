@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package bidbook;
+
+option go_package = "github.com/ahmedmahsook/priceflow/proto/gen";
+
+import "common.proto";
+
+service BidBookEngine {
+  rpc PlaceBid(PlaceBidRequest) returns (PlaceBidResponse);
+  rpc CancelBid(CancelBidRequest) returns (CancelBidResponse);
+}
+
+message PlaceBidRequest {
+  common.Bid bid = 1;
+}
+
+message PlaceBidResponse {
+  bool accepted = 1;
+  common.Bid your_bid = 2;
+  bool is_top_bid = 3;
+  int64 current_highest_price = 4;
+}
+
+message CancelBidRequest {
+  string bid_id = 1;
+  string bidder_id = 2;
+}
+message CancelBidResponse {
+  bool cancelled = 1;
+}

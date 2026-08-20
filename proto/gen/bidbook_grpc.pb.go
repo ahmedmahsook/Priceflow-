@@ -19,8 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BidBookEngine_PlaceBid_FullMethodName  = "/bidbook.BidBookEngine/PlaceBid"
-	BidBookEngine_CancelBid_FullMethodName = "/bidbook.BidBookEngine/CancelBid"
+	BidBookEngine_PlaceBid_FullMethodName     = "/bidbook.BidBookEngine/PlaceBid"
+	BidBookEngine_CancelBid_FullMethodName    = "/bidbook.BidBookEngine/CancelBid"
+	BidBookEngine_GetTopBid_FullMethodName    = "/bidbook.BidBookEngine/GetTopBid"
+	BidBookEngine_CloseAuction_FullMethodName = "/bidbook.BidBookEngine/CloseAuction"
 )
 
 // BidBookEngineClient is the client API for BidBookEngine service.
@@ -29,6 +31,8 @@ const (
 type BidBookEngineClient interface {
 	PlaceBid(ctx context.Context, in *PlaceBidRequest, opts ...grpc.CallOption) (*PlaceBidResponse, error)
 	CancelBid(ctx context.Context, in *CancelBidRequest, opts ...grpc.CallOption) (*CancelBidResponse, error)
+	GetTopBid(ctx context.Context, in *GetTopBidRequest, opts ...grpc.CallOption) (*GetTopBidResponse, error)
+	CloseAuction(ctx context.Context, in *CloseAuctionRequest, opts ...grpc.CallOption) (*CloseAuctionResponse, error)
 }
 
 type bidBookEngineClient struct {
@@ -59,12 +63,34 @@ func (c *bidBookEngineClient) CancelBid(ctx context.Context, in *CancelBidReques
 	return out, nil
 }
 
+func (c *bidBookEngineClient) GetTopBid(ctx context.Context, in *GetTopBidRequest, opts ...grpc.CallOption) (*GetTopBidResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTopBidResponse)
+	err := c.cc.Invoke(ctx, BidBookEngine_GetTopBid_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bidBookEngineClient) CloseAuction(ctx context.Context, in *CloseAuctionRequest, opts ...grpc.CallOption) (*CloseAuctionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CloseAuctionResponse)
+	err := c.cc.Invoke(ctx, BidBookEngine_CloseAuction_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BidBookEngineServer is the server API for BidBookEngine service.
 // All implementations must embed UnimplementedBidBookEngineServer
 // for forward compatibility.
 type BidBookEngineServer interface {
 	PlaceBid(context.Context, *PlaceBidRequest) (*PlaceBidResponse, error)
 	CancelBid(context.Context, *CancelBidRequest) (*CancelBidResponse, error)
+	GetTopBid(context.Context, *GetTopBidRequest) (*GetTopBidResponse, error)
+	CloseAuction(context.Context, *CloseAuctionRequest) (*CloseAuctionResponse, error)
 	mustEmbedUnimplementedBidBookEngineServer()
 }
 
@@ -80,6 +106,12 @@ func (UnimplementedBidBookEngineServer) PlaceBid(context.Context, *PlaceBidReque
 }
 func (UnimplementedBidBookEngineServer) CancelBid(context.Context, *CancelBidRequest) (*CancelBidResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelBid not implemented")
+}
+func (UnimplementedBidBookEngineServer) GetTopBid(context.Context, *GetTopBidRequest) (*GetTopBidResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTopBid not implemented")
+}
+func (UnimplementedBidBookEngineServer) CloseAuction(context.Context, *CloseAuctionRequest) (*CloseAuctionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CloseAuction not implemented")
 }
 func (UnimplementedBidBookEngineServer) mustEmbedUnimplementedBidBookEngineServer() {}
 func (UnimplementedBidBookEngineServer) testEmbeddedByValue()                       {}
@@ -138,6 +170,42 @@ func _BidBookEngine_CancelBid_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BidBookEngine_GetTopBid_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTopBidRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BidBookEngineServer).GetTopBid(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BidBookEngine_GetTopBid_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BidBookEngineServer).GetTopBid(ctx, req.(*GetTopBidRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BidBookEngine_CloseAuction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CloseAuctionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BidBookEngineServer).CloseAuction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BidBookEngine_CloseAuction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BidBookEngineServer).CloseAuction(ctx, req.(*CloseAuctionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BidBookEngine_ServiceDesc is the grpc.ServiceDesc for BidBookEngine service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +220,14 @@ var BidBookEngine_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelBid",
 			Handler:    _BidBookEngine_CancelBid_Handler,
+		},
+		{
+			MethodName: "GetTopBid",
+			Handler:    _BidBookEngine_GetTopBid_Handler,
+		},
+		{
+			MethodName: "CloseAuction",
+			Handler:    _BidBookEngine_CloseAuction_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

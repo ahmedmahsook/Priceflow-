@@ -13,25 +13,28 @@ type BidPlacedEvent struct {
     SubmittedAt time.Time
     SequenceNo  int64
 }
-func ReplayBidBook(itemID string, events []BidPlacedEvent) *BidBook {
-    bb := NewBidBook(itemID, time.Now().Add(2*time.Minute))
+func ReplayBidBook(itemID string, closeAt time.Time, events []BidPlacedEvent) *BidBook {
+	bb := NewBidBook(itemID, closeAt)
 
-    var maxSeq int64
-    for _, ev := range events {
-        heap.Push(bb, &Bid{
-            BidID:       ev.BidID,
-            BidderID:    ev.BidderID,
-            ItemID:      ev.ItemID,
-            Price:       ev.Price,
-            SubmittedAt: ev.SubmittedAt,
-            Status:      BidStatusActive,
-            SequenceNo:  ev.SequenceNo,
-        })
-        if ev.SequenceNo > maxSeq {
-            maxSeq = ev.SequenceNo
-        }
-    }
+	var maxSeq int64
 
-    bb.seqCounter = maxSeq
-    return bb
+	for _, ev := range events {
+		heap.Push(bb, &Bid{
+			BidID:       ev.BidID,
+			BidderID:    ev.BidderID,
+			ItemID:      ev.ItemID,
+			Price:       ev.Price,
+			SubmittedAt: ev.SubmittedAt,
+			Status:      BidStatusActive,
+			SequenceNo:  ev.SequenceNo,
+		})
+
+		if ev.SequenceNo > maxSeq {
+			maxSeq = ev.SequenceNo
+		}
+	}
+
+	bb.seqCounter = maxSeq
+
+	return bb
 }

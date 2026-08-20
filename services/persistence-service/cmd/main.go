@@ -12,7 +12,8 @@ import (
 	"github.com/ahmedmahsook/priceflow/services/persistence-service/internal/database"
 	"github.com/ahmedmahsook/priceflow/services/persistence-service/internal/handler"
 	"github.com/ahmedmahsook/priceflow/services/persistence-service/internal/service"
-
+	"github.com/ahmedmahsook/priceflow/services/persistence-service/internal/repository"
+     
 	"google.golang.org/grpc"
 )
 
@@ -30,8 +31,17 @@ func main() {
 	}
 	defer pool.Close()
 
-	bidService := service.NewBidService(pool)
-	server := handler.NewServer(bidService)
+auctionService := service.NewAuctionService(pool)
+bidService := service.NewBidService(pool)
+matchService := service.NewMatchService(pool)
+eventRepo := repository.NewEventRepository(pool)
+eventService := service.NewEventService(eventRepo)
+server := handler.NewServer(
+	bidService,
+	matchService,
+	auctionService,
+	eventService,
+)
 
 	grpcServer := grpc.NewServer()
 	gen.RegisterPersistenceServiceServer(grpcServer, server)

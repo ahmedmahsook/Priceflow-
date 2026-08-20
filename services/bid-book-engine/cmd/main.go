@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net"
 	"os"
@@ -19,10 +20,13 @@ import (
 func main() {
 	persistAddr := os.Getenv("PERSISTENCE_SERVICE_ADDR")
 	if persistAddr == "" {
-		persistAddr = "localhost:50052" // local dev fallback
+		persistAddr = "127.0.0.1:50052" // local dev fallback
 	}
 
-	persistConn, err := grpc.NewClient(persistAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	persistConn, err := grpc.NewClient(
+		persistAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to persistence service: %v", err)
 	}
@@ -30,16 +34,27 @@ func main() {
 
 	persistClient := pb.NewPersistenceServiceClient(persistConn)
 
+	srv := &server.Server{
+		Books:             make(map[string]*service.BidBook),
+		PersistenceClient: persistClient,
+	}
+
+	// Recover persisted bid books before accepting requests.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := srv.RecoverBooks(ctx); err != nil {
+		log.Fatalf("failed to recover bid books: %v", err)
+	}
+
+	log.Println("Bid books recovered successfully")
+
 	lis, err := net.Listen("tcp", ":50051")
 	if err != nil {
 		log.Fatalf("failed to listen: %v", err)
 	}
 
 	grpcServer := grpc.NewServer()
-	srv := &server.Server{
-		Book:              service.NewBidBook("item1", time.Now().Add(2*time.Minute)),
-		PersistenceClient: persistClient,
-	}
 	pb.RegisterBidBookEngineServer(grpcServer, srv)
 
 	go func() {

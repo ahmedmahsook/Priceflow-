@@ -5,10 +5,16 @@ package persistence;
 option go_package = "github.com/ahmedmahsook/priceflow/proto/gen";
 
 import "common.proto";
+import "google/protobuf/timestamp.proto";
 
 service PersistenceService {
   rpc SaveBid(SaveBidRequest) returns (SaveBidResponse);
   rpc UpdateBidStatus(UpdateBidStatusRequest) returns (UpdateBidStatusResponse);
+  rpc SaveMatch(SaveMatchRequest) returns (SaveMatchResponse);
+  rpc CreateAuction(CreateAuctionRequest) returns (CreateAuctionResponse);
+  rpc ListActiveAuctions(ListActiveAuctionsRequest) returns (ListActiveAuctionsResponse);
+  rpc UpdateAuctionCloseTime(UpdateAuctionCloseTimeRequest) returns (UpdateAuctionCloseTimeResponse);
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
 }
 
 message SaveBidRequest {
@@ -32,10 +38,50 @@ message UpdateBidStatusResponse {
   string error = 2;
 }
 
+message SaveMatchRequest {
+  common.Match match = 1;
+}
+
+message SaveMatchResponse {
+  bool success = 1;
+  string error = 2;
+}
+
 message Event {
   string event_id = 1;
   string event_type = 2;
   string bid_id = 3;
   bytes payload = 4;
   string created_at = 5;
+  string auction_id = 6;
+}
+message CreateAuctionRequest {
+  google.protobuf.Timestamp closes_at = 1;
+}
+
+message CreateAuctionResponse {
+  common.Auction auction = 1;
+}
+
+message ListActiveAuctionsRequest {}
+
+message ListActiveAuctionsResponse {
+  repeated common.Auction auctions = 1;
+}
+message UpdateAuctionCloseTimeRequest {
+  string auction_id = 1;
+  google.protobuf.Timestamp closes_at = 2;
+}
+
+message UpdateAuctionCloseTimeResponse {
+  bool success = 1;
+  string error = 2;
+}
+message ListEventsRequest {
+  repeated string auction_ids = 1;
+  repeated string event_types = 2;
+}
+
+message ListEventsResponse {
+  repeated Event events = 1;
 }

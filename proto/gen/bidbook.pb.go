@@ -9,6 +9,7 @@ package gen
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -24,6 +25,7 @@ const (
 type PlaceBidRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Bid           *Bid                   `protobuf:"bytes,1,opt,name=bid,proto3" json:"bid,omitempty"`
+	ClosesAt      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -61,6 +63,13 @@ func (*PlaceBidRequest) Descriptor() ([]byte, []int) {
 func (x *PlaceBidRequest) GetBid() *Bid {
 	if x != nil {
 		return x.Bid
+	}
+	return nil
+}
+
+func (x *PlaceBidRequest) GetClosesAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ClosesAt
 	}
 	return nil
 }
@@ -137,6 +146,7 @@ type CancelBidRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	BidId         string                 `protobuf:"bytes,1,opt,name=bid_id,json=bidId,proto3" json:"bid_id,omitempty"`
 	BidderId      string                 `protobuf:"bytes,2,opt,name=bidder_id,json=bidderId,proto3" json:"bidder_id,omitempty"`
+	ItemId        string                 `protobuf:"bytes,3,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -185,6 +195,13 @@ func (x *CancelBidRequest) GetBidderId() string {
 	return ""
 }
 
+func (x *CancelBidRequest) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
 type CancelBidResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Cancelled     bool                   `protobuf:"varint,1,opt,name=cancelled,proto3" json:"cancelled,omitempty"`
@@ -229,27 +246,251 @@ func (x *CancelBidResponse) GetCancelled() bool {
 	return false
 }
 
+type GetTopBidRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTopBidRequest) Reset() {
+	*x = GetTopBidRequest{}
+	mi := &file_bidbook_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTopBidRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTopBidRequest) ProtoMessage() {}
+
+func (x *GetTopBidRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bidbook_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTopBidRequest.ProtoReflect.Descriptor instead.
+func (*GetTopBidRequest) Descriptor() ([]byte, []int) {
+	return file_bidbook_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetTopBidRequest) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+type GetTopBidResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TopBid        *Bid                   `protobuf:"bytes,1,opt,name=top_bid,json=topBid,proto3" json:"top_bid,omitempty"`
+	HasBids       bool                   `protobuf:"varint,2,opt,name=has_bids,json=hasBids,proto3" json:"has_bids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTopBidResponse) Reset() {
+	*x = GetTopBidResponse{}
+	mi := &file_bidbook_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTopBidResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTopBidResponse) ProtoMessage() {}
+
+func (x *GetTopBidResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_bidbook_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTopBidResponse.ProtoReflect.Descriptor instead.
+func (*GetTopBidResponse) Descriptor() ([]byte, []int) {
+	return file_bidbook_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetTopBidResponse) GetTopBid() *Bid {
+	if x != nil {
+		return x.TopBid
+	}
+	return nil
+}
+
+func (x *GetTopBidResponse) GetHasBids() bool {
+	if x != nil {
+		return x.HasBids
+	}
+	return false
+}
+
+type CloseAuctionRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ItemId          string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	ExpectedCloseAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expected_close_at,json=expectedCloseAt,proto3" json:"expected_close_at,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CloseAuctionRequest) Reset() {
+	*x = CloseAuctionRequest{}
+	mi := &file_bidbook_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseAuctionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseAuctionRequest) ProtoMessage() {}
+
+func (x *CloseAuctionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bidbook_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseAuctionRequest.ProtoReflect.Descriptor instead.
+func (*CloseAuctionRequest) Descriptor() ([]byte, []int) {
+	return file_bidbook_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CloseAuctionRequest) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+func (x *CloseAuctionRequest) GetExpectedCloseAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpectedCloseAt
+	}
+	return nil
+}
+
+type CloseAuctionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Closed        bool                   `protobuf:"varint,1,opt,name=closed,proto3" json:"closed,omitempty"`
+	AlreadyClosed bool                   `protobuf:"varint,2,opt,name=already_closed,json=alreadyClosed,proto3" json:"already_closed,omitempty"`
+	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloseAuctionResponse) Reset() {
+	*x = CloseAuctionResponse{}
+	mi := &file_bidbook_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseAuctionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseAuctionResponse) ProtoMessage() {}
+
+func (x *CloseAuctionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_bidbook_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseAuctionResponse.ProtoReflect.Descriptor instead.
+func (*CloseAuctionResponse) Descriptor() ([]byte, []int) {
+	return file_bidbook_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CloseAuctionResponse) GetClosed() bool {
+	if x != nil {
+		return x.Closed
+	}
+	return false
+}
+
+func (x *CloseAuctionResponse) GetAlreadyClosed() bool {
+	if x != nil {
+		return x.AlreadyClosed
+	}
+	return false
+}
+
+func (x *CloseAuctionResponse) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 var File_bidbook_proto protoreflect.FileDescriptor
 
 const file_bidbook_proto_rawDesc = "" +
 	"\n" +
-	"\rbidbook.proto\x12\abidbook\x1a\fcommon.proto\"0\n" +
+	"\rbidbook.proto\x12\abidbook\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"i\n" +
 	"\x0fPlaceBidRequest\x12\x1d\n" +
-	"\x03bid\x18\x01 \x01(\v2\v.common.BidR\x03bid\"\xa8\x01\n" +
+	"\x03bid\x18\x01 \x01(\v2\v.common.BidR\x03bid\x127\n" +
+	"\tcloses_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bclosesAt\"\xa8\x01\n" +
 	"\x10PlaceBidResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12&\n" +
 	"\byour_bid\x18\x02 \x01(\v2\v.common.BidR\ayourBid\x12\x1c\n" +
 	"\n" +
 	"is_top_bid\x18\x03 \x01(\bR\bisTopBid\x122\n" +
-	"\x15current_highest_price\x18\x04 \x01(\x03R\x13currentHighestPrice\"F\n" +
+	"\x15current_highest_price\x18\x04 \x01(\x03R\x13currentHighestPrice\"_\n" +
 	"\x10CancelBidRequest\x12\x15\n" +
 	"\x06bid_id\x18\x01 \x01(\tR\x05bidId\x12\x1b\n" +
-	"\tbidder_id\x18\x02 \x01(\tR\bbidderId\"1\n" +
+	"\tbidder_id\x18\x02 \x01(\tR\bbidderId\x12\x17\n" +
+	"\aitem_id\x18\x03 \x01(\tR\x06itemId\"1\n" +
 	"\x11CancelBidResponse\x12\x1c\n" +
-	"\tcancelled\x18\x01 \x01(\bR\tcancelled2\x94\x01\n" +
+	"\tcancelled\x18\x01 \x01(\bR\tcancelled\"+\n" +
+	"\x10GetTopBidRequest\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\"T\n" +
+	"\x11GetTopBidResponse\x12$\n" +
+	"\atop_bid\x18\x01 \x01(\v2\v.common.BidR\x06topBid\x12\x19\n" +
+	"\bhas_bids\x18\x02 \x01(\bR\ahasBids\"v\n" +
+	"\x13CloseAuctionRequest\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12F\n" +
+	"\x11expected_close_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedCloseAt\"m\n" +
+	"\x14CloseAuctionResponse\x12\x16\n" +
+	"\x06closed\x18\x01 \x01(\bR\x06closed\x12%\n" +
+	"\x0ealready_closed\x18\x02 \x01(\bR\ralreadyClosed\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason2\xa5\x02\n" +
 	"\rBidBookEngine\x12?\n" +
 	"\bPlaceBid\x12\x18.bidbook.PlaceBidRequest\x1a\x19.bidbook.PlaceBidResponse\x12B\n" +
-	"\tCancelBid\x12\x19.bidbook.CancelBidRequest\x1a\x1a.bidbook.CancelBidResponseB-Z+github.com/ahmedmahsook/priceflow/proto/genb\x06proto3"
+	"\tCancelBid\x12\x19.bidbook.CancelBidRequest\x1a\x1a.bidbook.CancelBidResponse\x12B\n" +
+	"\tGetTopBid\x12\x19.bidbook.GetTopBidRequest\x1a\x1a.bidbook.GetTopBidResponse\x12K\n" +
+	"\fCloseAuction\x12\x1c.bidbook.CloseAuctionRequest\x1a\x1d.bidbook.CloseAuctionResponseB-Z+github.com/ahmedmahsook/priceflow/proto/genb\x06proto3"
 
 var (
 	file_bidbook_proto_rawDescOnce sync.Once
@@ -263,26 +504,38 @@ func file_bidbook_proto_rawDescGZIP() []byte {
 	return file_bidbook_proto_rawDescData
 }
 
-var file_bidbook_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_bidbook_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_bidbook_proto_goTypes = []any{
-	(*PlaceBidRequest)(nil),   // 0: bidbook.PlaceBidRequest
-	(*PlaceBidResponse)(nil),  // 1: bidbook.PlaceBidResponse
-	(*CancelBidRequest)(nil),  // 2: bidbook.CancelBidRequest
-	(*CancelBidResponse)(nil), // 3: bidbook.CancelBidResponse
-	(*Bid)(nil),               // 4: common.Bid
+	(*PlaceBidRequest)(nil),       // 0: bidbook.PlaceBidRequest
+	(*PlaceBidResponse)(nil),      // 1: bidbook.PlaceBidResponse
+	(*CancelBidRequest)(nil),      // 2: bidbook.CancelBidRequest
+	(*CancelBidResponse)(nil),     // 3: bidbook.CancelBidResponse
+	(*GetTopBidRequest)(nil),      // 4: bidbook.GetTopBidRequest
+	(*GetTopBidResponse)(nil),     // 5: bidbook.GetTopBidResponse
+	(*CloseAuctionRequest)(nil),   // 6: bidbook.CloseAuctionRequest
+	(*CloseAuctionResponse)(nil),  // 7: bidbook.CloseAuctionResponse
+	(*Bid)(nil),                   // 8: common.Bid
+	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
 }
 var file_bidbook_proto_depIdxs = []int32{
-	4, // 0: bidbook.PlaceBidRequest.bid:type_name -> common.Bid
-	4, // 1: bidbook.PlaceBidResponse.your_bid:type_name -> common.Bid
-	0, // 2: bidbook.BidBookEngine.PlaceBid:input_type -> bidbook.PlaceBidRequest
-	2, // 3: bidbook.BidBookEngine.CancelBid:input_type -> bidbook.CancelBidRequest
-	1, // 4: bidbook.BidBookEngine.PlaceBid:output_type -> bidbook.PlaceBidResponse
-	3, // 5: bidbook.BidBookEngine.CancelBid:output_type -> bidbook.CancelBidResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	8, // 0: bidbook.PlaceBidRequest.bid:type_name -> common.Bid
+	9, // 1: bidbook.PlaceBidRequest.closes_at:type_name -> google.protobuf.Timestamp
+	8, // 2: bidbook.PlaceBidResponse.your_bid:type_name -> common.Bid
+	8, // 3: bidbook.GetTopBidResponse.top_bid:type_name -> common.Bid
+	9, // 4: bidbook.CloseAuctionRequest.expected_close_at:type_name -> google.protobuf.Timestamp
+	0, // 5: bidbook.BidBookEngine.PlaceBid:input_type -> bidbook.PlaceBidRequest
+	2, // 6: bidbook.BidBookEngine.CancelBid:input_type -> bidbook.CancelBidRequest
+	4, // 7: bidbook.BidBookEngine.GetTopBid:input_type -> bidbook.GetTopBidRequest
+	6, // 8: bidbook.BidBookEngine.CloseAuction:input_type -> bidbook.CloseAuctionRequest
+	1, // 9: bidbook.BidBookEngine.PlaceBid:output_type -> bidbook.PlaceBidResponse
+	3, // 10: bidbook.BidBookEngine.CancelBid:output_type -> bidbook.CancelBidResponse
+	5, // 11: bidbook.BidBookEngine.GetTopBid:output_type -> bidbook.GetTopBidResponse
+	7, // 12: bidbook.BidBookEngine.CloseAuction:output_type -> bidbook.CloseAuctionResponse
+	9, // [9:13] is the sub-list for method output_type
+	5, // [5:9] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_bidbook_proto_init() }
@@ -297,7 +550,7 @@ func file_bidbook_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_bidbook_proto_rawDesc), len(file_bidbook_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

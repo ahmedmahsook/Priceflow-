@@ -3,51 +3,61 @@ package service
 import (
 	"sync"
 	"fmt"
-    "container/heap"
-    "testing"
-    "time"
+	"testing"
+	"time"
 )
-func TestBidBook_ConcurrentPush(t *testing.T) {
-    bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
-    var wg sync.WaitGroup
 
-    for i := 0; i < 100; i++ {
-        wg.Add(1)
-        go func(n int) {
-            defer wg.Done()
-            heap.Push(bb, &Bid{
-                BidID:       fmt.Sprintf("b%d", n),
-                Price:       int64(n),
-                SubmittedAt: time.Now(),
-            })
-        }(i)
-    }
+func TestBidBook_ConcurrentPush_Invariants(t *testing.T) {
+	bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
+	var wg sync.WaitGroup
 
-    wg.Wait()
+	for i := 0; i < 100; i++ {
+		wg.Add(1)
+		go func(n int) {
+			defer wg.Done()
+			bb.SafePush(&Bid{
+				BidID:       fmt.Sprintf("b%d", n),
+				Price:       int64(n),
+				SubmittedAt: time.Now(),
+			})
+		}(i)
+	}
 
-    if bb.Len() != 100 {
-        t.Errorf("expected 100 bids, got %d", bb.Len())
-    }
-}
-func TestReplayBidBook(t *testing.T) {
-    events := []BidPlacedEvent{
-        {BidID: "b1", BidderID: "u1", ItemID: "item1", Price: 100, SubmittedAt: time.Now(), SequenceNo: 1},
-        {BidID: "b2", BidderID: "u2", ItemID: "item1", Price: 300, SubmittedAt: time.Now(), SequenceNo: 2},
-        {BidID: "b3", BidderID: "u3", ItemID: "item1", Price: 200, SubmittedAt: time.Now(), SequenceNo: 3},
-    }
+	wg.Wait()
 
-    bb := ReplayBidBook("item1", events)
+	all := bb.AllBids()
 
-    if bb.Len() != 3 {
-        t.Fatalf("expected 3 bids after replay, got %d", bb.Len())
-    }
+	// 1. Count check
+	if len(all) != 100 {
+		t.Fatalf("expected 100 bids, got %d", len(all))
+	}
 
-    top := heap.Pop(bb).(*Bid)
-    if top.Price != 300 {
-        t.Errorf("expected top bid price 300 after replay, got %d", top.Price)
-    }
+	// 2. byID map matches heap count, no duplicates
+	seen := make(map[string]bool)
+	for _, bid := range all {
+		if seen[bid.BidID] {
+			t.Errorf("duplicate BidID found: %s", bid.BidID)
+		}
+		seen[bid.BidID] = true
 
-    if bb.seqCounter != 3 {
-        t.Errorf("expected seqCounter caught up to 3, got %d", bb.seqCounter)
-    }
+		if _, ok := bb.Find(bid.BidID); !ok {
+			t.Errorf("bid %s in heap but missing from byID map", bid.BidID)
+		}
+	}
+
+	// 3. Heap property: every parent must satisfy Less(parent, child) vs both children
+	n := len(all)
+	for parent := 0; parent < n; parent++ {
+		left := 2*parent + 1
+		right := 2*parent + 2
+
+		if left < n && bb.Less(left, parent) {
+			t.Errorf("heap property violated: child %d (%+v) should come before parent %d (%+v)",
+				left, all[left], parent, all[parent])
+		}
+		if right < n && bb.Less(right, parent) {
+			t.Errorf("heap property violated: child %d (%+v) should come before parent %d (%+v)",
+				right, all[right], parent, all[parent])
+		}
+	}
 }

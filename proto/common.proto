@@ -43,3 +43,9 @@ message Match {
   string winning_bid_id = 3;
   google.protobuf.Timestamp matched_at = 4;
 }
+message Auction {
+  string id = 1;
+  google.protobuf.Timestamp closes_at = 2;
+  string status = 3;
+  google.protobuf.Timestamp created_at = 4;
+}

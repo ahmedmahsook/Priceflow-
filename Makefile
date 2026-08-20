@@ -1,4 +1,4 @@
-.PHONY: proto db-up db-down migrate-up psql run-persistence run-bidbook test
+.PHONY: proto db-up db-down migrate-up psql run-persistence run-bidbook run-matching test
 
 proto:
 	protoc --proto_path=proto \
@@ -24,6 +24,8 @@ run-persistence:
 
 run-bidbook:
 	go run ./services/bid-book-engine/cmd
+run-matching:
+	go run ./services/matching-service/cmd
 
 test:
 	go test ./...

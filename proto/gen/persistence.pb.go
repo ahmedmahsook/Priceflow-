@@ -9,6 +9,7 @@ package gen
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -237,6 +238,102 @@ func (x *UpdateBidStatusResponse) GetError() string {
 	return ""
 }
 
+type SaveMatchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Match         *Match                 `protobuf:"bytes,1,opt,name=match,proto3" json:"match,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveMatchRequest) Reset() {
+	*x = SaveMatchRequest{}
+	mi := &file_persistence_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveMatchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveMatchRequest) ProtoMessage() {}
+
+func (x *SaveMatchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveMatchRequest.ProtoReflect.Descriptor instead.
+func (*SaveMatchRequest) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SaveMatchRequest) GetMatch() *Match {
+	if x != nil {
+		return x.Match
+	}
+	return nil
+}
+
+type SaveMatchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveMatchResponse) Reset() {
+	*x = SaveMatchResponse{}
+	mi := &file_persistence_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveMatchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveMatchResponse) ProtoMessage() {}
+
+func (x *SaveMatchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveMatchResponse.ProtoReflect.Descriptor instead.
+func (*SaveMatchResponse) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SaveMatchResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *SaveMatchResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
 type Event struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	EventId       string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
@@ -244,13 +341,14 @@ type Event struct {
 	BidId         string                 `protobuf:"bytes,3,opt,name=bid_id,json=bidId,proto3" json:"bid_id,omitempty"`
 	Payload       []byte                 `protobuf:"bytes,4,opt,name=payload,proto3" json:"payload,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	AuctionId     string                 `protobuf:"bytes,6,opt,name=auction_id,json=auctionId,proto3" json:"auction_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Event) Reset() {
 	*x = Event{}
-	mi := &file_persistence_proto_msgTypes[4]
+	mi := &file_persistence_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -262,7 +360,7 @@ func (x *Event) String() string {
 func (*Event) ProtoMessage() {}
 
 func (x *Event) ProtoReflect() protoreflect.Message {
-	mi := &file_persistence_proto_msgTypes[4]
+	mi := &file_persistence_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -275,7 +373,7 @@ func (x *Event) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Event.ProtoReflect.Descriptor instead.
 func (*Event) Descriptor() ([]byte, []int) {
-	return file_persistence_proto_rawDescGZIP(), []int{4}
+	return file_persistence_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Event) GetEventId() string {
@@ -313,11 +411,386 @@ func (x *Event) GetCreatedAt() string {
 	return ""
 }
 
+func (x *Event) GetAuctionId() string {
+	if x != nil {
+		return x.AuctionId
+	}
+	return ""
+}
+
+type CreateAuctionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClosesAt      *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateAuctionRequest) Reset() {
+	*x = CreateAuctionRequest{}
+	mi := &file_persistence_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateAuctionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateAuctionRequest) ProtoMessage() {}
+
+func (x *CreateAuctionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateAuctionRequest.ProtoReflect.Descriptor instead.
+func (*CreateAuctionRequest) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CreateAuctionRequest) GetClosesAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ClosesAt
+	}
+	return nil
+}
+
+type CreateAuctionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Auction       *Auction               `protobuf:"bytes,1,opt,name=auction,proto3" json:"auction,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateAuctionResponse) Reset() {
+	*x = CreateAuctionResponse{}
+	mi := &file_persistence_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateAuctionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateAuctionResponse) ProtoMessage() {}
+
+func (x *CreateAuctionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateAuctionResponse.ProtoReflect.Descriptor instead.
+func (*CreateAuctionResponse) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CreateAuctionResponse) GetAuction() *Auction {
+	if x != nil {
+		return x.Auction
+	}
+	return nil
+}
+
+type ListActiveAuctionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListActiveAuctionsRequest) Reset() {
+	*x = ListActiveAuctionsRequest{}
+	mi := &file_persistence_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListActiveAuctionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListActiveAuctionsRequest) ProtoMessage() {}
+
+func (x *ListActiveAuctionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListActiveAuctionsRequest.ProtoReflect.Descriptor instead.
+func (*ListActiveAuctionsRequest) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{9}
+}
+
+type ListActiveAuctionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Auctions      []*Auction             `protobuf:"bytes,1,rep,name=auctions,proto3" json:"auctions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListActiveAuctionsResponse) Reset() {
+	*x = ListActiveAuctionsResponse{}
+	mi := &file_persistence_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListActiveAuctionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListActiveAuctionsResponse) ProtoMessage() {}
+
+func (x *ListActiveAuctionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListActiveAuctionsResponse.ProtoReflect.Descriptor instead.
+func (*ListActiveAuctionsResponse) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListActiveAuctionsResponse) GetAuctions() []*Auction {
+	if x != nil {
+		return x.Auctions
+	}
+	return nil
+}
+
+type UpdateAuctionCloseTimeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AuctionId     string                 `protobuf:"bytes,1,opt,name=auction_id,json=auctionId,proto3" json:"auction_id,omitempty"`
+	ClosesAt      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAuctionCloseTimeRequest) Reset() {
+	*x = UpdateAuctionCloseTimeRequest{}
+	mi := &file_persistence_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAuctionCloseTimeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAuctionCloseTimeRequest) ProtoMessage() {}
+
+func (x *UpdateAuctionCloseTimeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAuctionCloseTimeRequest.ProtoReflect.Descriptor instead.
+func (*UpdateAuctionCloseTimeRequest) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *UpdateAuctionCloseTimeRequest) GetAuctionId() string {
+	if x != nil {
+		return x.AuctionId
+	}
+	return ""
+}
+
+func (x *UpdateAuctionCloseTimeRequest) GetClosesAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ClosesAt
+	}
+	return nil
+}
+
+type UpdateAuctionCloseTimeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAuctionCloseTimeResponse) Reset() {
+	*x = UpdateAuctionCloseTimeResponse{}
+	mi := &file_persistence_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAuctionCloseTimeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAuctionCloseTimeResponse) ProtoMessage() {}
+
+func (x *UpdateAuctionCloseTimeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAuctionCloseTimeResponse.ProtoReflect.Descriptor instead.
+func (*UpdateAuctionCloseTimeResponse) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *UpdateAuctionCloseTimeResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *UpdateAuctionCloseTimeResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type ListEventsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AuctionIds    []string               `protobuf:"bytes,1,rep,name=auction_ids,json=auctionIds,proto3" json:"auction_ids,omitempty"`
+	EventTypes    []string               `protobuf:"bytes,2,rep,name=event_types,json=eventTypes,proto3" json:"event_types,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEventsRequest) Reset() {
+	*x = ListEventsRequest{}
+	mi := &file_persistence_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEventsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEventsRequest) ProtoMessage() {}
+
+func (x *ListEventsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEventsRequest.ProtoReflect.Descriptor instead.
+func (*ListEventsRequest) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListEventsRequest) GetAuctionIds() []string {
+	if x != nil {
+		return x.AuctionIds
+	}
+	return nil
+}
+
+func (x *ListEventsRequest) GetEventTypes() []string {
+	if x != nil {
+		return x.EventTypes
+	}
+	return nil
+}
+
+type ListEventsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Events        []*Event               `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEventsResponse) Reset() {
+	*x = ListEventsResponse{}
+	mi := &file_persistence_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEventsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEventsResponse) ProtoMessage() {}
+
+func (x *ListEventsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEventsResponse.ProtoReflect.Descriptor instead.
+func (*ListEventsResponse) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListEventsResponse) GetEvents() []*Event {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
 var File_persistence_proto protoreflect.FileDescriptor
 
 const file_persistence_proto_rawDesc = "" +
 	"\n" +
-	"\x11persistence.proto\x12\vpersistence\x1a\fcommon.proto\"Y\n" +
+	"\x11persistence.proto\x12\vpersistence\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"Y\n" +
 	"\x0eSaveBidRequest\x12\x1d\n" +
 	"\x03bid\x18\x01 \x01(\v2\v.common.BidR\x03bid\x12(\n" +
 	"\x05event\x18\x02 \x01(\v2\x12.persistence.EventR\x05event\"A\n" +
@@ -330,7 +803,12 @@ const file_persistence_proto_rawDesc = "" +
 	"\x05event\x18\x03 \x01(\v2\x12.persistence.EventR\x05event\"I\n" +
 	"\x17UpdateBidStatusResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"\x91\x01\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"7\n" +
+	"\x10SaveMatchRequest\x12#\n" +
+	"\x05match\x18\x01 \x01(\v2\r.common.MatchR\x05match\"C\n" +
+	"\x11SaveMatchResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"\xb0\x01\n" +
 	"\x05Event\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x1d\n" +
 	"\n" +
@@ -338,10 +816,39 @@ const file_persistence_proto_rawDesc = "" +
 	"\x06bid_id\x18\x03 \x01(\tR\x05bidId\x12\x18\n" +
 	"\apayload\x18\x04 \x01(\fR\apayload\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\tR\tcreatedAt2\xb8\x01\n" +
+	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"auction_id\x18\x06 \x01(\tR\tauctionId\"O\n" +
+	"\x14CreateAuctionRequest\x127\n" +
+	"\tcloses_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\bclosesAt\"B\n" +
+	"\x15CreateAuctionResponse\x12)\n" +
+	"\aauction\x18\x01 \x01(\v2\x0f.common.AuctionR\aauction\"\x1b\n" +
+	"\x19ListActiveAuctionsRequest\"I\n" +
+	"\x1aListActiveAuctionsResponse\x12+\n" +
+	"\bauctions\x18\x01 \x03(\v2\x0f.common.AuctionR\bauctions\"w\n" +
+	"\x1dUpdateAuctionCloseTimeRequest\x12\x1d\n" +
+	"\n" +
+	"auction_id\x18\x01 \x01(\tR\tauctionId\x127\n" +
+	"\tcloses_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bclosesAt\"P\n" +
+	"\x1eUpdateAuctionCloseTimeResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"U\n" +
+	"\x11ListEventsRequest\x12\x1f\n" +
+	"\vauction_ids\x18\x01 \x03(\tR\n" +
+	"auctionIds\x12\x1f\n" +
+	"\vevent_types\x18\x02 \x03(\tR\n" +
+	"eventTypes\"@\n" +
+	"\x12ListEventsResponse\x12*\n" +
+	"\x06events\x18\x01 \x03(\v2\x12.persistence.EventR\x06events2\x85\x05\n" +
 	"\x12PersistenceService\x12D\n" +
 	"\aSaveBid\x12\x1b.persistence.SaveBidRequest\x1a\x1c.persistence.SaveBidResponse\x12\\\n" +
-	"\x0fUpdateBidStatus\x12#.persistence.UpdateBidStatusRequest\x1a$.persistence.UpdateBidStatusResponseB-Z+github.com/ahmedmahsook/priceflow/proto/genb\x06proto3"
+	"\x0fUpdateBidStatus\x12#.persistence.UpdateBidStatusRequest\x1a$.persistence.UpdateBidStatusResponse\x12J\n" +
+	"\tSaveMatch\x12\x1d.persistence.SaveMatchRequest\x1a\x1e.persistence.SaveMatchResponse\x12V\n" +
+	"\rCreateAuction\x12!.persistence.CreateAuctionRequest\x1a\".persistence.CreateAuctionResponse\x12e\n" +
+	"\x12ListActiveAuctions\x12&.persistence.ListActiveAuctionsRequest\x1a'.persistence.ListActiveAuctionsResponse\x12q\n" +
+	"\x16UpdateAuctionCloseTime\x12*.persistence.UpdateAuctionCloseTimeRequest\x1a+.persistence.UpdateAuctionCloseTimeResponse\x12M\n" +
+	"\n" +
+	"ListEvents\x12\x1e.persistence.ListEventsRequest\x1a\x1f.persistence.ListEventsResponseB-Z+github.com/ahmedmahsook/priceflow/proto/genb\x06proto3"
 
 var (
 	file_persistence_proto_rawDescOnce sync.Once
@@ -355,30 +862,59 @@ func file_persistence_proto_rawDescGZIP() []byte {
 	return file_persistence_proto_rawDescData
 }
 
-var file_persistence_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_persistence_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_persistence_proto_goTypes = []any{
-	(*SaveBidRequest)(nil),          // 0: persistence.SaveBidRequest
-	(*SaveBidResponse)(nil),         // 1: persistence.SaveBidResponse
-	(*UpdateBidStatusRequest)(nil),  // 2: persistence.UpdateBidStatusRequest
-	(*UpdateBidStatusResponse)(nil), // 3: persistence.UpdateBidStatusResponse
-	(*Event)(nil),                   // 4: persistence.Event
-	(*Bid)(nil),                     // 5: common.Bid
-	(BidStatus)(0),                  // 6: common.BidStatus
+	(*SaveBidRequest)(nil),                 // 0: persistence.SaveBidRequest
+	(*SaveBidResponse)(nil),                // 1: persistence.SaveBidResponse
+	(*UpdateBidStatusRequest)(nil),         // 2: persistence.UpdateBidStatusRequest
+	(*UpdateBidStatusResponse)(nil),        // 3: persistence.UpdateBidStatusResponse
+	(*SaveMatchRequest)(nil),               // 4: persistence.SaveMatchRequest
+	(*SaveMatchResponse)(nil),              // 5: persistence.SaveMatchResponse
+	(*Event)(nil),                          // 6: persistence.Event
+	(*CreateAuctionRequest)(nil),           // 7: persistence.CreateAuctionRequest
+	(*CreateAuctionResponse)(nil),          // 8: persistence.CreateAuctionResponse
+	(*ListActiveAuctionsRequest)(nil),      // 9: persistence.ListActiveAuctionsRequest
+	(*ListActiveAuctionsResponse)(nil),     // 10: persistence.ListActiveAuctionsResponse
+	(*UpdateAuctionCloseTimeRequest)(nil),  // 11: persistence.UpdateAuctionCloseTimeRequest
+	(*UpdateAuctionCloseTimeResponse)(nil), // 12: persistence.UpdateAuctionCloseTimeResponse
+	(*ListEventsRequest)(nil),              // 13: persistence.ListEventsRequest
+	(*ListEventsResponse)(nil),             // 14: persistence.ListEventsResponse
+	(*Bid)(nil),                            // 15: common.Bid
+	(BidStatus)(0),                         // 16: common.BidStatus
+	(*Match)(nil),                          // 17: common.Match
+	(*timestamppb.Timestamp)(nil),          // 18: google.protobuf.Timestamp
+	(*Auction)(nil),                        // 19: common.Auction
 }
 var file_persistence_proto_depIdxs = []int32{
-	5, // 0: persistence.SaveBidRequest.bid:type_name -> common.Bid
-	4, // 1: persistence.SaveBidRequest.event:type_name -> persistence.Event
-	6, // 2: persistence.UpdateBidStatusRequest.status:type_name -> common.BidStatus
-	4, // 3: persistence.UpdateBidStatusRequest.event:type_name -> persistence.Event
-	0, // 4: persistence.PersistenceService.SaveBid:input_type -> persistence.SaveBidRequest
-	2, // 5: persistence.PersistenceService.UpdateBidStatus:input_type -> persistence.UpdateBidStatusRequest
-	1, // 6: persistence.PersistenceService.SaveBid:output_type -> persistence.SaveBidResponse
-	3, // 7: persistence.PersistenceService.UpdateBidStatus:output_type -> persistence.UpdateBidStatusResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	15, // 0: persistence.SaveBidRequest.bid:type_name -> common.Bid
+	6,  // 1: persistence.SaveBidRequest.event:type_name -> persistence.Event
+	16, // 2: persistence.UpdateBidStatusRequest.status:type_name -> common.BidStatus
+	6,  // 3: persistence.UpdateBidStatusRequest.event:type_name -> persistence.Event
+	17, // 4: persistence.SaveMatchRequest.match:type_name -> common.Match
+	18, // 5: persistence.CreateAuctionRequest.closes_at:type_name -> google.protobuf.Timestamp
+	19, // 6: persistence.CreateAuctionResponse.auction:type_name -> common.Auction
+	19, // 7: persistence.ListActiveAuctionsResponse.auctions:type_name -> common.Auction
+	18, // 8: persistence.UpdateAuctionCloseTimeRequest.closes_at:type_name -> google.protobuf.Timestamp
+	6,  // 9: persistence.ListEventsResponse.events:type_name -> persistence.Event
+	0,  // 10: persistence.PersistenceService.SaveBid:input_type -> persistence.SaveBidRequest
+	2,  // 11: persistence.PersistenceService.UpdateBidStatus:input_type -> persistence.UpdateBidStatusRequest
+	4,  // 12: persistence.PersistenceService.SaveMatch:input_type -> persistence.SaveMatchRequest
+	7,  // 13: persistence.PersistenceService.CreateAuction:input_type -> persistence.CreateAuctionRequest
+	9,  // 14: persistence.PersistenceService.ListActiveAuctions:input_type -> persistence.ListActiveAuctionsRequest
+	11, // 15: persistence.PersistenceService.UpdateAuctionCloseTime:input_type -> persistence.UpdateAuctionCloseTimeRequest
+	13, // 16: persistence.PersistenceService.ListEvents:input_type -> persistence.ListEventsRequest
+	1,  // 17: persistence.PersistenceService.SaveBid:output_type -> persistence.SaveBidResponse
+	3,  // 18: persistence.PersistenceService.UpdateBidStatus:output_type -> persistence.UpdateBidStatusResponse
+	5,  // 19: persistence.PersistenceService.SaveMatch:output_type -> persistence.SaveMatchResponse
+	8,  // 20: persistence.PersistenceService.CreateAuction:output_type -> persistence.CreateAuctionResponse
+	10, // 21: persistence.PersistenceService.ListActiveAuctions:output_type -> persistence.ListActiveAuctionsResponse
+	12, // 22: persistence.PersistenceService.UpdateAuctionCloseTime:output_type -> persistence.UpdateAuctionCloseTimeResponse
+	14, // 23: persistence.PersistenceService.ListEvents:output_type -> persistence.ListEventsResponse
+	17, // [17:24] is the sub-list for method output_type
+	10, // [10:17] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_persistence_proto_init() }
@@ -393,7 +929,7 @@ func file_persistence_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_persistence_proto_rawDesc), len(file_persistence_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

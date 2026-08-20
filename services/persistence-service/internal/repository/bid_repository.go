@@ -4,11 +4,13 @@ import (
 	"context"
 
 	"github.com/ahmedmahsook/priceflow/services/persistence-service/internal/model"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type Querier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
 type BidRepository struct {

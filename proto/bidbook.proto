@@ -5,14 +5,18 @@ package bidbook;
 option go_package = "github.com/ahmedmahsook/priceflow/proto/gen";
 
 import "common.proto";
+import "google/protobuf/timestamp.proto";
 
 service BidBookEngine {
   rpc PlaceBid(PlaceBidRequest) returns (PlaceBidResponse);
   rpc CancelBid(CancelBidRequest) returns (CancelBidResponse);
+  rpc GetTopBid(GetTopBidRequest) returns (GetTopBidResponse);
+  rpc CloseAuction(CloseAuctionRequest) returns (CloseAuctionResponse);
 }
 
 message PlaceBidRequest {
   common.Bid bid = 1;
+  google.protobuf.Timestamp closes_at = 2;
 }
 
 message PlaceBidResponse {
@@ -25,7 +29,26 @@ message PlaceBidResponse {
 message CancelBidRequest {
   string bid_id = 1;
   string bidder_id = 2;
+  string item_id = 3;
 }
 message CancelBidResponse {
   bool cancelled = 1;
+}
+message GetTopBidRequest {
+  string item_id = 1;
+}
+
+message GetTopBidResponse {
+  common.Bid top_bid = 1;
+  bool has_bids = 2;
+}
+message CloseAuctionRequest {
+  string item_id = 1;
+  google.protobuf.Timestamp expected_close_at = 2;
+}
+
+message CloseAuctionResponse {
+  bool closed = 1;
+  bool already_closed = 2;
+  string reason = 3;
 }

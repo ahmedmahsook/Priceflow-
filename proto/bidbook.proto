@@ -12,6 +12,8 @@ service BidBookEngine {
   rpc CancelBid(CancelBidRequest) returns (CancelBidResponse);
   rpc GetTopBid(GetTopBidRequest) returns (GetTopBidResponse);
   rpc CloseAuction(CloseAuctionRequest) returns (CloseAuctionResponse);
+  rpc OpenAuction(OpenAuctionRequest) returns (OpenAuctionResponse);
+  rpc ListActiveBids(ListActiveBidsRequest) returns (ListActiveBidsResponse);
 }
 
 message PlaceBidRequest {
@@ -24,6 +26,8 @@ message PlaceBidResponse {
   common.Bid your_bid = 2;
   bool is_top_bid = 3;
   int64 current_highest_price = 4;
+  google.protobuf.Timestamp closes_at = 5;
+  common.Bid outbid_bid = 6;
 }
 
 message CancelBidRequest {
@@ -33,6 +37,7 @@ message CancelBidRequest {
 }
 message CancelBidResponse {
   bool cancelled = 1;
+  common.Bid bid = 2;
 }
 message GetTopBidRequest {
   string item_id = 1;
@@ -51,4 +56,20 @@ message CloseAuctionResponse {
   bool closed = 1;
   bool already_closed = 2;
   string reason = 3;
+}
+message OpenAuctionRequest {
+  string item_id = 1;
+  google.protobuf.Timestamp closes_at = 2;
+}
+
+message OpenAuctionResponse {
+  bool opened = 1;
+  string reason = 2;
+}
+message ListActiveBidsRequest {
+  string item_id = 1;
+}
+
+message ListActiveBidsResponse {
+  repeated common.Bid bids = 1;
 }

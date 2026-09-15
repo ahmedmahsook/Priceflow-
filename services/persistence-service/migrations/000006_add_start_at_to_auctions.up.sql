@@ -1,0 +1,2 @@
+ALTER TABLE auctions
+ADD COLUMN start_at TIMESTAMPTZ;

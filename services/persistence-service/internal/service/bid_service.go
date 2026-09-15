@@ -54,3 +54,8 @@ func (s *BidService) CancelBidWithEvent(ctx context.Context, bidID string, statu
 
 	return tx.Commit(ctx)
 }
+func (s *BidService) GetBid(ctx context.Context, bidID string) (*model.Bid, error) {
+	bidRepo := repository.NewBidRepository(s.pool)
+
+	return bidRepo.GetBid(ctx, bidID)
+}

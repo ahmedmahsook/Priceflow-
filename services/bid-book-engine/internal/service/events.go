@@ -1,18 +1,19 @@
 package service
 
 import (
-	"time"
 	"container/heap"
+	"time"
 )
 
 type BidPlacedEvent struct {
-    BidID       string
-    BidderID    string
-    ItemID      string
-    Price       int64
-    SubmittedAt time.Time
-    SequenceNo  int64
+	BidID       string
+	BidderID    string
+	ItemID      string
+	Price       int64
+	SubmittedAt time.Time
+	SequenceNo  int64
 }
+
 func ReplayBidBook(itemID string, closeAt time.Time, events []BidPlacedEvent) *BidBook {
 	bb := NewBidBook(itemID, closeAt)
 

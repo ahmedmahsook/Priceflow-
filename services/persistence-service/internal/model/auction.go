@@ -5,14 +5,22 @@ import "time"
 type AuctionStatus string
 
 const (
-	AuctionStatusOpen   AuctionStatus = "OPEN"
-	AuctionStatusClosed AuctionStatus = "CLOSED"
-	AuctionStatusMatched AuctionStatus = "MATCHED"
+	AuctionStatusScheduled AuctionStatus = "SCHEDULED"
+	AuctionStatusOpen      AuctionStatus = "OPEN"
+	AuctionStatusClosed    AuctionStatus = "CLOSED"
+	AuctionStatusMatched   AuctionStatus = "MATCHED"
+	AuctionStatusCancelled AuctionStatus = "CANCELLED"
 )
 
 type Auction struct {
-	ID        string
-	ClosesAt  time.Time
-	Status    AuctionStatus
-	CreatedAt time.Time
+	ID            string
+	SellerID      string
+	Title         string
+	Description   string
+	ImageURL      string
+	StartingPrice int64
+	StartAt       time.Time
+	ClosesAt      time.Time
+	Status        AuctionStatus
+	CreatedAt     time.Time
 }

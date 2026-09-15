@@ -11,6 +11,7 @@ import (
 	"github.com/ahmedmahsook/priceflow/services/bid-book-engine/internal/service"
 
 	"github.com/google/uuid"
+
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -32,6 +33,7 @@ func bidToProto(b *service.Bid) *pb.Bid {
 		SubmittedAt: timestamppb.New(b.SubmittedAt),
 	}
 }
+
 func bidStatusToProto(status service.BidStatus) pb.BidStatus {
 	switch status {
 	case service.BidStatusActive:
@@ -47,26 +49,12 @@ func bidStatusToProto(status service.BidStatus) pb.BidStatus {
 	}
 }
 
-func (s *Server) getOrCreateBook(itemID string, closesAt time.Time) *service.BidBook {
+func (s *Server) getBook(itemID string) (*service.BidBook, bool) {
 	s.BooksMu.RLock()
+	defer s.BooksMu.RUnlock()
+
 	book, exists := s.Books[itemID]
-	s.BooksMu.RUnlock()
-
-	if exists {
-		return book
-	}
-
-	s.BooksMu.Lock()
-	defer s.BooksMu.Unlock()
-
-	book, exists = s.Books[itemID]
-	if exists {
-		return book
-	}
-
-	book = service.NewBidBook(itemID, closesAt)
-	s.Books[itemID] = book
-	return book
+	return book, exists
 }
 
 func (s *Server) PlaceBid(ctx context.Context, req *pb.PlaceBidRequest) (*pb.PlaceBidResponse, error) {
@@ -74,9 +62,17 @@ func (s *Server) PlaceBid(ctx context.Context, req *pb.PlaceBidRequest) (*pb.Pla
 		return &pb.PlaceBidResponse{Accepted: false}, nil
 	}
 
-	book := s.getOrCreateBook(req.Bid.ItemId, req.ClosesAt.AsTime())
+	book, exists := s.getBook(req.Bid.ItemId)
+
+	if !exists {
+		return &pb.PlaceBidResponse{Accepted: false}, nil
+	}
 
 	if book.SafeGetStatus() != service.AuctionStatusOpen {
+		return &pb.PlaceBidResponse{Accepted: false}, nil
+	}
+
+	if !time.Now().Before(book.CloseAt) {
 		return &pb.PlaceBidResponse{Accepted: false}, nil
 	}
 
@@ -85,6 +81,7 @@ func (s *Server) PlaceBid(ctx context.Context, req *pb.PlaceBidRequest) (*pb.Pla
 	}
 
 	currentTop := book.Top()
+
 	if currentTop != nil && req.Bid.Price <= currentTop.Price {
 		return &pb.PlaceBidResponse{
 			Accepted:            false,
@@ -101,6 +98,13 @@ func (s *Server) PlaceBid(ctx context.Context, req *pb.PlaceBidRequest) (*pb.Pla
 		Status:      service.BidStatusActive,
 	}
 
+	var outbidBid *service.Bid
+
+	if currentTop != nil {
+		currentTop.Status = service.BidStatusReleased
+		outbidBid = currentTop
+	}
+
 	book.SafePush(bid)
 
 	extended, newCloseAt := book.MaybeExtendClose(bid.SubmittedAt)
@@ -114,11 +118,19 @@ func (s *Server) PlaceBid(ctx context.Context, req *pb.PlaceBidRequest) (*pb.Pla
 
 	go s.persistBid(bid)
 
+	var outbidBidProto *pb.Bid
+
+	if outbidBid != nil {
+		outbidBidProto = bidToProto(outbidBid)
+	}
+
 	return &pb.PlaceBidResponse{
 		Accepted:            true,
 		YourBid:             bidToProto(bid),
 		IsTopBid:            isTop,
 		CurrentHighestPrice: top.Price,
+		ClosesAt:            timestamppb.New(book.CloseAt),
+		OutbidBid:           outbidBidProto,
 	}, nil
 }
 func (s *Server) persistBid(bid *service.Bid) {
@@ -168,6 +180,7 @@ func (s *Server) persistBid(bid *service.Bid) {
 		log.Printf("persistence rejected bid %s: %s", bid.BidID, resp.Error)
 	}
 }
+
 func (s *Server) CancelBid(ctx context.Context, req *pb.CancelBidRequest) (*pb.CancelBidResponse, error) {
 	s.BooksMu.RLock()
 	book, exists := s.Books[req.ItemId]
@@ -190,7 +203,10 @@ func (s *Server) CancelBid(ctx context.Context, req *pb.CancelBidRequest) (*pb.C
 
 	go s.persistCancel(bid)
 
-	return &pb.CancelBidResponse{Cancelled: true}, nil
+	return &pb.CancelBidResponse{
+	Cancelled: true,
+	Bid:       bidToProto(bid),
+}, nil
 }
 
 func (s *Server) persistCancel(bid *service.Bid) {
@@ -220,6 +236,7 @@ func (s *Server) persistCancel(bid *service.Bid) {
 		log.Printf("persistence rejected cancel for bid %s: %s", bid.BidID, resp.Error)
 	}
 }
+
 func (s *Server) GetTopBid(ctx context.Context, req *pb.GetTopBidRequest) (*pb.GetTopBidResponse, error) {
 	s.BooksMu.RLock()
 	book, exists := s.Books[req.ItemId]
@@ -239,6 +256,7 @@ func (s *Server) GetTopBid(ctx context.Context, req *pb.GetTopBidRequest) (*pb.G
 		HasBids: true,
 	}, nil
 }
+
 func (s *Server) CloseAuction(ctx context.Context, req *pb.CloseAuctionRequest) (*pb.CloseAuctionResponse, error) {
 	s.BooksMu.RLock()
 	book, exists := s.Books[req.ItemId]
@@ -255,6 +273,7 @@ func (s *Server) CloseAuction(ctx context.Context, req *pb.CloseAuctionRequest) 
 		Reason:        reason,
 	}, nil
 }
+
 func (s *Server) persistAuctionCloseTime(itemID string, closesAt time.Time) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -276,6 +295,7 @@ func (s *Server) persistAuctionCloseTime(itemID string, closesAt time.Time) {
 		log.Printf("persistence rejected close time update for %s: %s", itemID, resp.Error)
 	}
 }
+
 func (s *Server) RecoverBooks(ctx context.Context) error {
 	auctionsResp, err := s.PersistenceClient.ListActiveAuctions(
 		ctx,
@@ -312,6 +332,7 @@ func (s *Server) RecoverBooks(ctx context.Context) error {
 	for _, event := range eventsResp.Events {
 		latestByBid[event.BidId] = event
 	}
+
 	// Group only the bids whose latest event is BID_PLACED.
 	eventsByAuction := make(map[string][]service.BidPlacedEvent)
 
@@ -359,4 +380,49 @@ func (s *Server) RecoverBooks(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func (s *Server) OpenAuction(
+	ctx context.Context,
+	req *pb.OpenAuctionRequest,
+) (*pb.OpenAuctionResponse, error) {
+	s.BooksMu.Lock()
+	defer s.BooksMu.Unlock()
+
+	book, exists := s.Books[req.ItemId]
+	if exists {
+		book.SafeOpen(req.ClosesAt.AsTime())
+		return &pb.OpenAuctionResponse{Opened: true}, nil
+	}
+
+	book = service.NewBidBook(req.ItemId, req.ClosesAt.AsTime())
+	book.SafeOpen(req.ClosesAt.AsTime())
+	s.Books[req.ItemId] = book
+
+	return &pb.OpenAuctionResponse{Opened: true}, nil
+}
+func (s *Server) ListActiveBids(ctx context.Context, req *pb.ListActiveBidsRequest) (*pb.ListActiveBidsResponse, error) {
+	s.BooksMu.RLock()
+	book, exists := s.Books[req.ItemId]
+	s.BooksMu.RUnlock()
+
+	if !exists {
+		return &pb.ListActiveBidsResponse{}, nil
+	}
+
+	bids := book.AllBids()
+
+	resp := &pb.ListActiveBidsResponse{
+		Bids: make([]*pb.Bid, 0),
+	}
+
+	for _, bid := range bids {
+		if bid.Status != service.BidStatusActive {
+			continue
+		}
+
+		resp.Bids = append(resp.Bids, bidToProto(bid))
+	}
+
+	return resp, nil
 }

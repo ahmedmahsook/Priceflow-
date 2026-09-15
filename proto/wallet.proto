@@ -1,0 +1,115 @@
+syntax = "proto3";
+
+package wallet;
+
+option go_package = "github.com/ahmedmahsook/priceflow/proto/gen;gen";
+
+import "google/protobuf/timestamp.proto";
+
+service WalletService {
+  rpc GetOrCreateWallet(GetWalletRequest) returns (GetWalletResponse);
+
+  rpc Deposit(DepositRequest) returns (DepositResponse);
+
+  rpc Hold(HoldRequest) returns (HoldResponse);
+
+  rpc Release(ReleaseRequest) returns (ReleaseResponse);
+
+  rpc Deduct(DeductRequest) returns (DeductResponse);
+
+  rpc GetActiveHolds(GetActiveHoldsRequest) returns (GetActiveHoldsResponse);
+
+  rpc GetTransactions(GetTransactionsRequest) returns (GetTransactionsResponse);
+}
+
+message Wallet {
+  string user_id = 1;
+  int64 available_balance = 2;
+  int64 held_balance = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message GetWalletRequest {
+  string user_id = 1;
+}
+
+message GetWalletResponse {
+  Wallet wallet = 1;
+}
+
+message DepositRequest {
+  string user_id = 1;
+  int64 amount = 2;
+  string reference_id = 3;
+}
+
+message DepositResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+message HoldRequest {
+  string user_id = 1;
+  int64 amount = 2;
+  string reference_id = 3;
+}
+
+message HoldResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+message ReleaseRequest {
+  string user_id = 1;
+  int64 amount = 2;
+  string reference_id = 3;
+}
+
+message ReleaseResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+message DeductRequest {
+  string user_id = 1;
+  int64 amount = 2;
+  string reference_id = 3;
+}
+
+message DeductResponse {
+  bool success = 1;
+  string error = 2;
+}
+message GetActiveHoldsRequest {
+  string user_id = 1;
+}
+
+message WalletHold {
+  string id = 1;
+  string user_id = 2;
+  int64 amount = 3;
+  string reference_id = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message GetActiveHoldsResponse {
+  repeated WalletHold holds = 1;
+}
+message GetTransactionsRequest {
+  string user_id = 1;
+  int32 limit = 2;
+  int32 offset = 3;
+}
+
+message WalletTransaction {
+  string id = 1;
+  string user_id = 2;
+  string type = 3;
+  int64 amount = 4;
+  string reference_id = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message GetTransactionsResponse {
+  repeated WalletTransaction transactions = 1;
+}

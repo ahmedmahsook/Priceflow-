@@ -1,10 +1,10 @@
 package service
 
 import (
+	"container/heap"
 	"sync"
 	"sync/atomic"
 	"time"
-	"container/heap"
 )
 
 type BidStatus int
@@ -143,6 +143,13 @@ func (b *BidBook) SafeSetStatus(s AuctionStatus) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.Status = s
+}
+func (b *BidBook) SafeOpen(closeAt time.Time) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	b.CloseAt = closeAt
+	b.Status = AuctionStatusOpen
 }
 func (b *BidBook) SafeClose(expectedCloseAt time.Time) (closed bool, alreadyClosed bool, reason string) {
 	b.mu.Lock()

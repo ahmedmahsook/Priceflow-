@@ -19,10 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BidBookEngine_PlaceBid_FullMethodName     = "/bidbook.BidBookEngine/PlaceBid"
-	BidBookEngine_CancelBid_FullMethodName    = "/bidbook.BidBookEngine/CancelBid"
-	BidBookEngine_GetTopBid_FullMethodName    = "/bidbook.BidBookEngine/GetTopBid"
-	BidBookEngine_CloseAuction_FullMethodName = "/bidbook.BidBookEngine/CloseAuction"
+	BidBookEngine_PlaceBid_FullMethodName       = "/bidbook.BidBookEngine/PlaceBid"
+	BidBookEngine_CancelBid_FullMethodName      = "/bidbook.BidBookEngine/CancelBid"
+	BidBookEngine_GetTopBid_FullMethodName      = "/bidbook.BidBookEngine/GetTopBid"
+	BidBookEngine_CloseAuction_FullMethodName   = "/bidbook.BidBookEngine/CloseAuction"
+	BidBookEngine_OpenAuction_FullMethodName    = "/bidbook.BidBookEngine/OpenAuction"
+	BidBookEngine_ListActiveBids_FullMethodName = "/bidbook.BidBookEngine/ListActiveBids"
 )
 
 // BidBookEngineClient is the client API for BidBookEngine service.
@@ -33,6 +35,8 @@ type BidBookEngineClient interface {
 	CancelBid(ctx context.Context, in *CancelBidRequest, opts ...grpc.CallOption) (*CancelBidResponse, error)
 	GetTopBid(ctx context.Context, in *GetTopBidRequest, opts ...grpc.CallOption) (*GetTopBidResponse, error)
 	CloseAuction(ctx context.Context, in *CloseAuctionRequest, opts ...grpc.CallOption) (*CloseAuctionResponse, error)
+	OpenAuction(ctx context.Context, in *OpenAuctionRequest, opts ...grpc.CallOption) (*OpenAuctionResponse, error)
+	ListActiveBids(ctx context.Context, in *ListActiveBidsRequest, opts ...grpc.CallOption) (*ListActiveBidsResponse, error)
 }
 
 type bidBookEngineClient struct {
@@ -83,6 +87,26 @@ func (c *bidBookEngineClient) CloseAuction(ctx context.Context, in *CloseAuction
 	return out, nil
 }
 
+func (c *bidBookEngineClient) OpenAuction(ctx context.Context, in *OpenAuctionRequest, opts ...grpc.CallOption) (*OpenAuctionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OpenAuctionResponse)
+	err := c.cc.Invoke(ctx, BidBookEngine_OpenAuction_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bidBookEngineClient) ListActiveBids(ctx context.Context, in *ListActiveBidsRequest, opts ...grpc.CallOption) (*ListActiveBidsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListActiveBidsResponse)
+	err := c.cc.Invoke(ctx, BidBookEngine_ListActiveBids_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BidBookEngineServer is the server API for BidBookEngine service.
 // All implementations must embed UnimplementedBidBookEngineServer
 // for forward compatibility.
@@ -91,6 +115,8 @@ type BidBookEngineServer interface {
 	CancelBid(context.Context, *CancelBidRequest) (*CancelBidResponse, error)
 	GetTopBid(context.Context, *GetTopBidRequest) (*GetTopBidResponse, error)
 	CloseAuction(context.Context, *CloseAuctionRequest) (*CloseAuctionResponse, error)
+	OpenAuction(context.Context, *OpenAuctionRequest) (*OpenAuctionResponse, error)
+	ListActiveBids(context.Context, *ListActiveBidsRequest) (*ListActiveBidsResponse, error)
 	mustEmbedUnimplementedBidBookEngineServer()
 }
 
@@ -112,6 +138,12 @@ func (UnimplementedBidBookEngineServer) GetTopBid(context.Context, *GetTopBidReq
 }
 func (UnimplementedBidBookEngineServer) CloseAuction(context.Context, *CloseAuctionRequest) (*CloseAuctionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CloseAuction not implemented")
+}
+func (UnimplementedBidBookEngineServer) OpenAuction(context.Context, *OpenAuctionRequest) (*OpenAuctionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OpenAuction not implemented")
+}
+func (UnimplementedBidBookEngineServer) ListActiveBids(context.Context, *ListActiveBidsRequest) (*ListActiveBidsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListActiveBids not implemented")
 }
 func (UnimplementedBidBookEngineServer) mustEmbedUnimplementedBidBookEngineServer() {}
 func (UnimplementedBidBookEngineServer) testEmbeddedByValue()                       {}
@@ -206,6 +238,42 @@ func _BidBookEngine_CloseAuction_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BidBookEngine_OpenAuction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OpenAuctionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BidBookEngineServer).OpenAuction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BidBookEngine_OpenAuction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BidBookEngineServer).OpenAuction(ctx, req.(*OpenAuctionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BidBookEngine_ListActiveBids_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListActiveBidsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BidBookEngineServer).ListActiveBids(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BidBookEngine_ListActiveBids_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BidBookEngineServer).ListActiveBids(ctx, req.(*ListActiveBidsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BidBookEngine_ServiceDesc is the grpc.ServiceDesc for BidBookEngine service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -228,6 +296,14 @@ var BidBookEngine_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CloseAuction",
 			Handler:    _BidBookEngine_CloseAuction_Handler,
+		},
+		{
+			MethodName: "OpenAuction",
+			Handler:    _BidBookEngine_OpenAuction_Handler,
+		},
+		{
+			MethodName: "ListActiveBids",
+			Handler:    _BidBookEngine_ListActiveBids_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

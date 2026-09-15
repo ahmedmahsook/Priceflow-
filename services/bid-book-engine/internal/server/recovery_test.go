@@ -18,6 +18,9 @@ type fakePersistenceClient struct {
 
 	auctions *pb.ListActiveAuctionsResponse
 	events   *pb.ListEventsResponse
+
+	listActiveAuctionsErr error
+	listEventsErr         error
 }
 
 func (f *fakePersistenceClient) ListActiveAuctions(
@@ -25,6 +28,11 @@ func (f *fakePersistenceClient) ListActiveAuctions(
 	req *pb.ListActiveAuctionsRequest,
 	opts ...grpc.CallOption,
 ) (*pb.ListActiveAuctionsResponse, error) {
+
+	if f.listActiveAuctionsErr != nil {
+		return nil, f.listActiveAuctionsErr
+	}
+
 	return f.auctions, nil
 }
 
@@ -33,55 +41,45 @@ func (f *fakePersistenceClient) ListEvents(
 	req *pb.ListEventsRequest,
 	opts ...grpc.CallOption,
 ) (*pb.ListEventsResponse, error) {
+
+	if f.listEventsErr != nil {
+		return nil, f.listEventsErr
+	}
+
 	return f.events, nil
 }
 
 func TestRecoverBooks_CancelledBidIsNotRecovered(t *testing.T) {
 	auctionID := "auction-1"
-
-	placedAt := time.Date(
-		2026, 8, 18,
-		10, 0, 0, 0,
-		time.UTC,
-	)
-
-	cancelledAt := placedAt.Add(10 * time.Second)
-
-	auction := &pb.Auction{
-		Id:       auctionID,
-		ClosesAt: timestamppb.New(placedAt.Add(time.Hour)),
-	}
-
-	placedPayload := []byte(`{
-		"bidder_id": "user-1",
-		"price": 1000,
-		"submitted_at": "2026-08-18T10:00:00Z",
-		"sequence_no": 1
-	}`)
+	bidID := "bid-1"
 
 	client := &fakePersistenceClient{
 		auctions: &pb.ListActiveAuctionsResponse{
 			Auctions: []*pb.Auction{
-				auction,
+				{
+					Id:       auctionID,
+					ClosesAt: timestamppb.New(time.Now().Add(time.Hour)),
+				},
 			},
 		},
+
 		events: &pb.ListEventsResponse{
 			Events: []*pb.Event{
 				{
-					EventId:   "event-place-1",
-					EventType: "BID_PLACED",
-					BidId:     "bid-1",
 					AuctionId: auctionID,
-					Payload:   placedPayload,
-					CreatedAt: placedAt.Format(time.RFC3339),
+					BidId:     bidID,
+					EventType: "BID_PLACED",
+					Payload: []byte(`{
+						"bidder_id":"bidder-1",
+						"price":1000,
+						"submitted_at":"2026-01-01T10:00:00Z",
+						"sequence_no":1
+					}`),
 				},
 				{
-					EventId:   "event-cancel-1",
-					EventType: "BID_CANCELLED",
-					BidId:     "bid-1",
 					AuctionId: auctionID,
-					Payload:   []byte(`{}`),
-					CreatedAt: cancelledAt.Format(time.RFC3339),
+					BidId:     bidID,
+					EventType: "BID_CANCELLED",
 				},
 			},
 		},
@@ -94,78 +92,62 @@ func TestRecoverBooks_CancelledBidIsNotRecovered(t *testing.T) {
 
 	err := s.RecoverBooks(context.Background())
 	if err != nil {
-		t.Fatalf("RecoverBooks returned error: %v", err)
+		t.Fatalf("RecoverBooks failed: %v", err)
 	}
 
 	s.BooksMu.RLock()
-	book, exists := s.Books[auctionID]
+	book, ok := s.Books[auctionID]
 	s.BooksMu.RUnlock()
 
-	if !exists {
+	if !ok {
 		t.Fatal("expected auction book to be recovered")
 	}
 
 	if book.SafeLen() != 0 {
-		t.Fatalf(
-			"expected cancelled bid to be excluded, got %d bids",
-			book.SafeLen(),
-		)
+		t.Fatalf("expected cancelled bid to not be recovered, got %d bids", book.SafeLen())
 	}
 
-	if book.Top() != nil {
-		t.Fatal("expected no top bid after cancelled bid was replayed")
+	if top := book.Top(); top != nil {
+		t.Fatalf("expected no top bid, got %v", top.BidID)
 	}
 }
 
 func TestRecoverBooks_LatestPlacedEventIsRecovered(t *testing.T) {
-	auctionID := "auction-2"
-
-	firstPlacedAt := time.Date(
-		2026, 8, 18,
-		10, 0, 0, 0,
-		time.UTC,
-	)
-
-	secondPlacedAt := firstPlacedAt.Add(10 * time.Second)
-
-	auction := &pb.Auction{
-		Id:       auctionID,
-		ClosesAt: timestamppb.New(firstPlacedAt.Add(time.Hour)),
-	}
+	auctionID := "auction-1"
 
 	client := &fakePersistenceClient{
 		auctions: &pb.ListActiveAuctionsResponse{
 			Auctions: []*pb.Auction{
-				auction,
+				{
+					Id:       auctionID,
+					ClosesAt: timestamppb.New(time.Now().Add(time.Hour)),
+				},
 			},
 		},
+
 		events: &pb.ListEventsResponse{
 			Events: []*pb.Event{
 				{
-					EventId:   "event-place-1",
-					EventType: "BID_PLACED",
-					BidId:     "bid-1",
 					AuctionId: auctionID,
+					BidId:     "bid-1",
+					EventType: "BID_PLACED",
 					Payload: []byte(`{
-						"bidder_id": "user-1",
-						"price": 500,
-						"submitted_at": "2026-08-18T10:00:00Z",
-						"sequence_no": 1
+						"bidder_id":"bidder-1",
+						"price":500,
+						"submitted_at":"2026-01-01T10:00:00Z",
+						"sequence_no":1
 					}`),
-					CreatedAt: firstPlacedAt.Format(time.RFC3339),
 				},
 				{
-					EventId:   "event-place-2",
-					EventType: "BID_PLACED",
-					BidId:     "bid-2",
 					AuctionId: auctionID,
+					BidId:     "bid-2",
+					EventType: "BID_PLACED",
 					Payload: []byte(`{
-						"bidder_id": "user-2",
-						"price": 800,
-						"submitted_at": "2026-08-18T10:00:10Z",
-						"sequence_no": 2
+						"bidder_id":"bidder-2",
+						"price":800,
+						"submitted_at":"2026-01-01T10:01:00Z",
+						"sequence_no":2
 					}`),
-					CreatedAt: secondPlacedAt.Format(time.RFC3339),
 				},
 			},
 		},
@@ -178,14 +160,14 @@ func TestRecoverBooks_LatestPlacedEventIsRecovered(t *testing.T) {
 
 	err := s.RecoverBooks(context.Background())
 	if err != nil {
-		t.Fatalf("RecoverBooks returned error: %v", err)
+		t.Fatalf("RecoverBooks failed: %v", err)
 	}
 
 	s.BooksMu.RLock()
-	book, exists := s.Books[auctionID]
+	book, ok := s.Books[auctionID]
 	s.BooksMu.RUnlock()
 
-	if !exists {
+	if !ok {
 		t.Fatal("expected auction book to be recovered")
 	}
 
@@ -194,13 +176,12 @@ func TestRecoverBooks_LatestPlacedEventIsRecovered(t *testing.T) {
 	}
 
 	top := book.Top()
-
 	if top == nil {
 		t.Fatal("expected top bid, got nil")
 	}
 
 	if top.BidID != "bid-2" {
-		t.Fatalf("expected bid-2 as top, got %s", top.BidID)
+		t.Fatalf("expected bid-2 to be top, got %s", top.BidID)
 	}
 
 	if top.Price != 800 {
@@ -209,55 +190,46 @@ func TestRecoverBooks_LatestPlacedEventIsRecovered(t *testing.T) {
 }
 
 func TestRecoverBooks_MultipleAuctionsAreSeparated(t *testing.T) {
-	auctionA := "auction-a"
-	auctionB := "auction-b"
-
-	baseTime := time.Date(
-		2026, 8, 18,
-		10, 0, 0, 0,
-		time.UTC,
-	)
+	auction1 := "auction-1"
+	auction2 := "auction-2"
 
 	client := &fakePersistenceClient{
 		auctions: &pb.ListActiveAuctionsResponse{
 			Auctions: []*pb.Auction{
 				{
-					Id:       auctionA,
-					ClosesAt: timestamppb.New(baseTime.Add(time.Hour)),
+					Id:       auction1,
+					ClosesAt: timestamppb.New(time.Now().Add(time.Hour)),
 				},
 				{
-					Id:       auctionB,
-					ClosesAt: timestamppb.New(baseTime.Add(time.Hour)),
+					Id:       auction2,
+					ClosesAt: timestamppb.New(time.Now().Add(time.Hour)),
 				},
 			},
 		},
+
 		events: &pb.ListEventsResponse{
 			Events: []*pb.Event{
 				{
-					EventId:   "event-a",
+					AuctionId: auction1,
+					BidId:     "bid-1",
 					EventType: "BID_PLACED",
-					BidId:     "bid-a",
-					AuctionId: auctionA,
 					Payload: []byte(`{
-						"bidder_id": "user-a",
-						"price": 500,
-						"submitted_at": "2026-08-18T10:00:00Z",
-						"sequence_no": 1
+						"bidder_id":"bidder-1",
+						"price":1000,
+						"submitted_at":"2026-01-01T10:00:00Z",
+						"sequence_no":1
 					}`),
-					CreatedAt: baseTime.Format(time.RFC3339),
 				},
 				{
-					EventId:   "event-b",
+					AuctionId: auction2,
+					BidId:     "bid-2",
 					EventType: "BID_PLACED",
-					BidId:     "bid-b",
-					AuctionId: auctionB,
 					Payload: []byte(`{
-						"bidder_id": "user-b",
-						"price": 900,
-						"submitted_at": "2026-08-18T10:00:01Z",
-						"sequence_no": 2
+						"bidder_id":"bidder-2",
+						"price":2000,
+						"submitted_at":"2026-01-01T10:00:00Z",
+						"sequence_no":1
 					}`),
-					CreatedAt: baseTime.Add(time.Second).Format(time.RFC3339),
 				},
 			},
 		},
@@ -270,31 +242,156 @@ func TestRecoverBooks_MultipleAuctionsAreSeparated(t *testing.T) {
 
 	err := s.RecoverBooks(context.Background())
 	if err != nil {
-		t.Fatalf("RecoverBooks returned error: %v", err)
+		t.Fatalf("RecoverBooks failed: %v", err)
 	}
 
 	s.BooksMu.RLock()
-	bookA, existsA := s.Books[auctionA]
-	bookB, existsB := s.Books[auctionB]
+	book1, ok1 := s.Books[auction1]
+	book2, ok2 := s.Books[auction2]
 	s.BooksMu.RUnlock()
 
-	if !existsA || !existsB {
-		t.Fatal("expected both auction books to be recovered")
+	if !ok1 {
+		t.Fatal("expected auction-1 book to be recovered")
 	}
 
-	if bookA.SafeLen() != 1 {
-		t.Fatalf("expected auction A to have 1 bid, got %d", bookA.SafeLen())
+	if !ok2 {
+		t.Fatal("expected auction-2 book to be recovered")
 	}
 
-	if bookB.SafeLen() != 1 {
-		t.Fatalf("expected auction B to have 1 bid, got %d", bookB.SafeLen())
+	if book1.SafeLen() != 1 {
+		t.Fatalf("expected auction-1 to have 1 bid, got %d", book1.SafeLen())
 	}
 
-	if bookA.Top().BidID != "bid-a" {
-		t.Fatalf("expected auction A top bid-a, got %s", bookA.Top().BidID)
+	if book2.SafeLen() != 1 {
+		t.Fatalf("expected auction-2 to have 1 bid, got %d", book2.SafeLen())
 	}
 
-	if bookB.Top().BidID != "bid-b" {
-		t.Fatalf("expected auction B top bid-b, got %s", bookB.Top().BidID)
+	top1 := book1.Top()
+	if top1 == nil {
+		t.Fatal("expected auction-1 top bid")
+	}
+
+	if top1.BidID != "bid-1" {
+		t.Fatalf("expected auction-1 top bid-1, got %s", top1.BidID)
+	}
+
+	top2 := book2.Top()
+	if top2 == nil {
+		t.Fatal("expected auction-2 top bid")
+	}
+
+	if top2.BidID != "bid-2" {
+		t.Fatalf("expected auction-2 top bid-2, got %s", top2.BidID)
+	}
+}
+
+func TestRecoverBooks_ListActiveAuctionsError(t *testing.T) {
+	expectedErr := context.DeadlineExceeded
+
+	client := &fakePersistenceClient{
+		listActiveAuctionsErr: expectedErr,
+	}
+
+	s := &Server{
+		Books:             make(map[string]*service.BidBook),
+		PersistenceClient: client,
+	}
+
+	err := s.RecoverBooks(context.Background())
+
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+
+	if err != expectedErr {
+		t.Fatalf("expected %v, got %v", expectedErr, err)
+	}
+
+	s.BooksMu.RLock()
+	defer s.BooksMu.RUnlock()
+
+	if len(s.Books) != 0 {
+		t.Fatalf("expected no books after recovery failure, got %d", len(s.Books))
+	}
+}
+
+func TestRecoverBooks_ListEventsError(t *testing.T) {
+	expectedErr := context.DeadlineExceeded
+
+	client := &fakePersistenceClient{
+		auctions: &pb.ListActiveAuctionsResponse{
+			Auctions: []*pb.Auction{
+				{
+					Id:       "auction-1",
+					ClosesAt: timestamppb.New(time.Now().Add(time.Hour)),
+				},
+			},
+		},
+		listEventsErr: expectedErr,
+	}
+
+	s := &Server{
+		Books:             make(map[string]*service.BidBook),
+		PersistenceClient: client,
+	}
+
+	err := s.RecoverBooks(context.Background())
+
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+
+	if err != expectedErr {
+		t.Fatalf("expected %v, got %v", expectedErr, err)
+	}
+
+	s.BooksMu.RLock()
+	defer s.BooksMu.RUnlock()
+
+	if len(s.Books) != 0 {
+		t.Fatalf("expected no books after recovery failure, got %d", len(s.Books))
+	}
+}
+func TestRecoverBooks_InvalidEventPayload(t *testing.T) {
+	client := &fakePersistenceClient{
+		auctions: &pb.ListActiveAuctionsResponse{
+			Auctions: []*pb.Auction{
+				{
+					Id:       "auction-1",
+					ClosesAt: timestamppb.New(time.Now().Add(time.Hour)),
+				},
+			},
+		},
+		events: &pb.ListEventsResponse{
+			Events: []*pb.Event{
+				{
+					AuctionId: "auction-1",
+					BidId:     "bid-1",
+					EventType: "BID_PLACED",
+					Payload:   []byte(`this is not valid json`),
+				},
+			},
+		},
+	}
+
+	s := &Server{
+		Books:             make(map[string]*service.BidBook),
+		PersistenceClient: client,
+	}
+
+	err := s.RecoverBooks(context.Background())
+
+	if err == nil {
+		t.Fatal("expected error for invalid event payload, got nil")
+	}
+
+	s.BooksMu.RLock()
+	defer s.BooksMu.RUnlock()
+
+	if len(s.Books) != 0 {
+		t.Fatalf(
+			"expected no books after recovery failure, got %d",
+			len(s.Books),
+		)
 	}
 }

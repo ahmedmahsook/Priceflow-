@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package escrow;
+
+option go_package = "github.com/ahmedmahsook/priceflow/proto/gen;gen";
+
+import "google/protobuf/timestamp.proto";
+
+service EscrowService {
+  rpc CreateEscrow(CreateEscrowRequest) returns (CreateEscrowResponse);
+
+  rpc GetEscrowByAuctionID(GetEscrowByAuctionIDRequest) returns (GetEscrowResponse);
+
+  rpc TransitionStatus(TransitionStatusRequest) returns (TransitionStatusResponse);
+
+  rpc RefundEscrow(RefundEscrowRequest) returns (RefundEscrowResponse);
+}
+
+message Escrow {
+  string escrow_id = 1;
+  string auction_id = 2;
+  string match_id = 3;
+  string bid_id = 4;
+  string buyer_id = 5;
+  string seller_id = 6;
+  int64 amount = 7;
+  string status = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message CreateEscrowRequest {
+  string auction_id = 1;
+  string match_id = 2;
+  string bid_id = 3;
+  string buyer_id = 4;
+  string seller_id = 5;
+  int64 amount = 6;
+}
+
+message CreateEscrowResponse {
+  bool success = 1;
+  string error = 2;
+  Escrow escrow = 3;
+}
+
+message GetEscrowByAuctionIDRequest {
+  string auction_id = 1;
+}
+
+message GetEscrowResponse {
+  bool success = 1;
+  string error = 2;
+  Escrow escrow = 3;
+}
+
+message TransitionStatusRequest {
+  string escrow_id = 1;
+  string new_status = 2;
+}
+
+message TransitionStatusResponse {
+  bool success = 1;
+  string error = 2;
+}
+message RefundEscrowRequest {
+  string escrow_id = 1;
+}
+
+message RefundEscrowResponse {
+  bool success = 1;
+  string error = 2;
+}

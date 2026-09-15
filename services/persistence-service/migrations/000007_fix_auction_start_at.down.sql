@@ -1,0 +1,2 @@
+ALTER TABLE auctions
+ALTER COLUMN start_at DROP NOT NULL;

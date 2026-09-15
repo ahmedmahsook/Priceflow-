@@ -26,21 +26,57 @@ func main() {
 		persistAddr = "localhost:50052"
 	}
 
-	bidBookConn, err := grpc.NewClient(bidBookAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	escrowAddr := os.Getenv("ESCROW_SERVICE_ADDR")
+	if escrowAddr == "" {
+		escrowAddr = "localhost:50055"
+	}
+
+	walletAddr := os.Getenv("WALLET_SERVICE_ADDR")
+	if walletAddr == "" {
+		walletAddr = "localhost:50054"
+	}
+
+	bidBookConn, err := grpc.NewClient(
+		bidBookAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to bid book engine: %v", err)
 	}
 	defer bidBookConn.Close()
 
-	persistConn, err := grpc.NewClient(persistAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	persistConn, err := grpc.NewClient(
+		persistAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to persistence service: %v", err)
 	}
 	defer persistConn.Close()
 
+	escrowConn, err := grpc.NewClient(
+		escrowAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		log.Fatalf("failed to connect to escrow service: %v", err)
+	}
+	defer escrowConn.Close()
+
+	walletConn, err := grpc.NewClient(
+		walletAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		log.Fatalf("failed to connect to wallet service: %v", err)
+	}
+	defer walletConn.Close()
+
 	matcher := service.NewMatcher(
 		pb.NewBidBookEngineClient(bidBookConn),
 		pb.NewPersistenceServiceClient(persistConn),
+		pb.NewEscrowServiceClient(escrowConn),
+		pb.NewWalletServiceClient(walletConn),
 	)
 
 	ticker := time.NewTicker(5 * time.Second)
@@ -55,8 +91,13 @@ func main() {
 		select {
 		case <-ticker.C:
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+
+			matcher.CheckAndOpenAuctions(ctx)
 			matcher.CheckAndCloseAuctions(ctx)
+			matcher.CheckAndRecoverClosedAuctions(ctx)
+
 			cancel()
+
 		case <-sigCh:
 			log.Println("Shutdown signal received, stopping cleanly")
 			return

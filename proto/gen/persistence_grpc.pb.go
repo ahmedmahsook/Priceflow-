@@ -19,13 +19,24 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	PersistenceService_SaveBid_FullMethodName                = "/persistence.PersistenceService/SaveBid"
-	PersistenceService_UpdateBidStatus_FullMethodName        = "/persistence.PersistenceService/UpdateBidStatus"
-	PersistenceService_SaveMatch_FullMethodName              = "/persistence.PersistenceService/SaveMatch"
-	PersistenceService_CreateAuction_FullMethodName          = "/persistence.PersistenceService/CreateAuction"
-	PersistenceService_ListActiveAuctions_FullMethodName     = "/persistence.PersistenceService/ListActiveAuctions"
-	PersistenceService_UpdateAuctionCloseTime_FullMethodName = "/persistence.PersistenceService/UpdateAuctionCloseTime"
-	PersistenceService_ListEvents_FullMethodName             = "/persistence.PersistenceService/ListEvents"
+	PersistenceService_SaveBid_FullMethodName                  = "/persistence.PersistenceService/SaveBid"
+	PersistenceService_UpdateBidStatus_FullMethodName          = "/persistence.PersistenceService/UpdateBidStatus"
+	PersistenceService_GetBid_FullMethodName                   = "/persistence.PersistenceService/GetBid"
+	PersistenceService_SaveMatch_FullMethodName                = "/persistence.PersistenceService/SaveMatch"
+	PersistenceService_CreateAuction_FullMethodName            = "/persistence.PersistenceService/CreateAuction"
+	PersistenceService_ListActiveAuctions_FullMethodName       = "/persistence.PersistenceService/ListActiveAuctions"
+	PersistenceService_UpdateAuctionCloseTime_FullMethodName   = "/persistence.PersistenceService/UpdateAuctionCloseTime"
+	PersistenceService_ListEvents_FullMethodName               = "/persistence.PersistenceService/ListEvents"
+	PersistenceService_ListScheduledDueAuctions_FullMethodName = "/persistence.PersistenceService/ListScheduledDueAuctions"
+	PersistenceService_UpdateAuctionStatus_FullMethodName      = "/persistence.PersistenceService/UpdateAuctionStatus"
+	PersistenceService_GetAuction_FullMethodName               = "/persistence.PersistenceService/GetAuction"
+	PersistenceService_GetMatchByItemID_FullMethodName         = "/persistence.PersistenceService/GetMatchByItemID"
+	PersistenceService_ListUpcomingAuctions_FullMethodName     = "/persistence.PersistenceService/ListUpcomingAuctions"
+	PersistenceService_ListMatches_FullMethodName              = "/persistence.PersistenceService/ListMatches"
+	PersistenceService_GetMatch_FullMethodName                 = "/persistence.PersistenceService/GetMatch"
+	PersistenceService_ListAllAuctions_FullMethodName          = "/persistence.PersistenceService/ListAllAuctions"
+	PersistenceService_CancelAuction_FullMethodName            = "/persistence.PersistenceService/CancelAuction"
+	PersistenceService_ListClosedAuctions_FullMethodName       = "/persistence.PersistenceService/ListClosedAuctions"
 )
 
 // PersistenceServiceClient is the client API for PersistenceService service.
@@ -34,11 +45,22 @@ const (
 type PersistenceServiceClient interface {
 	SaveBid(ctx context.Context, in *SaveBidRequest, opts ...grpc.CallOption) (*SaveBidResponse, error)
 	UpdateBidStatus(ctx context.Context, in *UpdateBidStatusRequest, opts ...grpc.CallOption) (*UpdateBidStatusResponse, error)
+	GetBid(ctx context.Context, in *GetBidRequest, opts ...grpc.CallOption) (*GetBidResponse, error)
 	SaveMatch(ctx context.Context, in *SaveMatchRequest, opts ...grpc.CallOption) (*SaveMatchResponse, error)
 	CreateAuction(ctx context.Context, in *CreateAuctionRequest, opts ...grpc.CallOption) (*CreateAuctionResponse, error)
 	ListActiveAuctions(ctx context.Context, in *ListActiveAuctionsRequest, opts ...grpc.CallOption) (*ListActiveAuctionsResponse, error)
 	UpdateAuctionCloseTime(ctx context.Context, in *UpdateAuctionCloseTimeRequest, opts ...grpc.CallOption) (*UpdateAuctionCloseTimeResponse, error)
 	ListEvents(ctx context.Context, in *ListEventsRequest, opts ...grpc.CallOption) (*ListEventsResponse, error)
+	ListScheduledDueAuctions(ctx context.Context, in *ListScheduledDueAuctionsRequest, opts ...grpc.CallOption) (*ListActiveAuctionsResponse, error)
+	UpdateAuctionStatus(ctx context.Context, in *UpdateAuctionStatusRequest, opts ...grpc.CallOption) (*UpdateAuctionStatusResponse, error)
+	GetAuction(ctx context.Context, in *GetAuctionRequest, opts ...grpc.CallOption) (*GetAuctionResponse, error)
+	GetMatchByItemID(ctx context.Context, in *GetMatchByItemIDRequest, opts ...grpc.CallOption) (*GetMatchByItemIDResponse, error)
+	ListUpcomingAuctions(ctx context.Context, in *ListUpcomingAuctionsRequest, opts ...grpc.CallOption) (*ListUpcomingAuctionsResponse, error)
+	ListMatches(ctx context.Context, in *ListMatchesRequest, opts ...grpc.CallOption) (*ListMatchesResponse, error)
+	GetMatch(ctx context.Context, in *GetMatchRequest, opts ...grpc.CallOption) (*GetMatchResponse, error)
+	ListAllAuctions(ctx context.Context, in *ListAllAuctionsRequest, opts ...grpc.CallOption) (*ListAllAuctionsResponse, error)
+	CancelAuction(ctx context.Context, in *CancelAuctionRequest, opts ...grpc.CallOption) (*CancelAuctionResponse, error)
+	ListClosedAuctions(ctx context.Context, in *ListClosedAuctionsRequest, opts ...grpc.CallOption) (*ListClosedAuctionsResponse, error)
 }
 
 type persistenceServiceClient struct {
@@ -63,6 +85,16 @@ func (c *persistenceServiceClient) UpdateBidStatus(ctx context.Context, in *Upda
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UpdateBidStatusResponse)
 	err := c.cc.Invoke(ctx, PersistenceService_UpdateBidStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *persistenceServiceClient) GetBid(ctx context.Context, in *GetBidRequest, opts ...grpc.CallOption) (*GetBidResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetBidResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_GetBid_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -119,17 +151,128 @@ func (c *persistenceServiceClient) ListEvents(ctx context.Context, in *ListEvent
 	return out, nil
 }
 
+func (c *persistenceServiceClient) ListScheduledDueAuctions(ctx context.Context, in *ListScheduledDueAuctionsRequest, opts ...grpc.CallOption) (*ListActiveAuctionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListActiveAuctionsResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_ListScheduledDueAuctions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *persistenceServiceClient) UpdateAuctionStatus(ctx context.Context, in *UpdateAuctionStatusRequest, opts ...grpc.CallOption) (*UpdateAuctionStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateAuctionStatusResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_UpdateAuctionStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *persistenceServiceClient) GetAuction(ctx context.Context, in *GetAuctionRequest, opts ...grpc.CallOption) (*GetAuctionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAuctionResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_GetAuction_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *persistenceServiceClient) GetMatchByItemID(ctx context.Context, in *GetMatchByItemIDRequest, opts ...grpc.CallOption) (*GetMatchByItemIDResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMatchByItemIDResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_GetMatchByItemID_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *persistenceServiceClient) ListUpcomingAuctions(ctx context.Context, in *ListUpcomingAuctionsRequest, opts ...grpc.CallOption) (*ListUpcomingAuctionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListUpcomingAuctionsResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_ListUpcomingAuctions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *persistenceServiceClient) ListMatches(ctx context.Context, in *ListMatchesRequest, opts ...grpc.CallOption) (*ListMatchesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMatchesResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_ListMatches_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *persistenceServiceClient) GetMatch(ctx context.Context, in *GetMatchRequest, opts ...grpc.CallOption) (*GetMatchResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMatchResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_GetMatch_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *persistenceServiceClient) ListAllAuctions(ctx context.Context, in *ListAllAuctionsRequest, opts ...grpc.CallOption) (*ListAllAuctionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAllAuctionsResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_ListAllAuctions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *persistenceServiceClient) CancelAuction(ctx context.Context, in *CancelAuctionRequest, opts ...grpc.CallOption) (*CancelAuctionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CancelAuctionResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_CancelAuction_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *persistenceServiceClient) ListClosedAuctions(ctx context.Context, in *ListClosedAuctionsRequest, opts ...grpc.CallOption) (*ListClosedAuctionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListClosedAuctionsResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_ListClosedAuctions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PersistenceServiceServer is the server API for PersistenceService service.
 // All implementations must embed UnimplementedPersistenceServiceServer
 // for forward compatibility.
 type PersistenceServiceServer interface {
 	SaveBid(context.Context, *SaveBidRequest) (*SaveBidResponse, error)
 	UpdateBidStatus(context.Context, *UpdateBidStatusRequest) (*UpdateBidStatusResponse, error)
+	GetBid(context.Context, *GetBidRequest) (*GetBidResponse, error)
 	SaveMatch(context.Context, *SaveMatchRequest) (*SaveMatchResponse, error)
 	CreateAuction(context.Context, *CreateAuctionRequest) (*CreateAuctionResponse, error)
 	ListActiveAuctions(context.Context, *ListActiveAuctionsRequest) (*ListActiveAuctionsResponse, error)
 	UpdateAuctionCloseTime(context.Context, *UpdateAuctionCloseTimeRequest) (*UpdateAuctionCloseTimeResponse, error)
 	ListEvents(context.Context, *ListEventsRequest) (*ListEventsResponse, error)
+	ListScheduledDueAuctions(context.Context, *ListScheduledDueAuctionsRequest) (*ListActiveAuctionsResponse, error)
+	UpdateAuctionStatus(context.Context, *UpdateAuctionStatusRequest) (*UpdateAuctionStatusResponse, error)
+	GetAuction(context.Context, *GetAuctionRequest) (*GetAuctionResponse, error)
+	GetMatchByItemID(context.Context, *GetMatchByItemIDRequest) (*GetMatchByItemIDResponse, error)
+	ListUpcomingAuctions(context.Context, *ListUpcomingAuctionsRequest) (*ListUpcomingAuctionsResponse, error)
+	ListMatches(context.Context, *ListMatchesRequest) (*ListMatchesResponse, error)
+	GetMatch(context.Context, *GetMatchRequest) (*GetMatchResponse, error)
+	ListAllAuctions(context.Context, *ListAllAuctionsRequest) (*ListAllAuctionsResponse, error)
+	CancelAuction(context.Context, *CancelAuctionRequest) (*CancelAuctionResponse, error)
+	ListClosedAuctions(context.Context, *ListClosedAuctionsRequest) (*ListClosedAuctionsResponse, error)
 	mustEmbedUnimplementedPersistenceServiceServer()
 }
 
@@ -146,6 +289,9 @@ func (UnimplementedPersistenceServiceServer) SaveBid(context.Context, *SaveBidRe
 func (UnimplementedPersistenceServiceServer) UpdateBidStatus(context.Context, *UpdateBidStatusRequest) (*UpdateBidStatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateBidStatus not implemented")
 }
+func (UnimplementedPersistenceServiceServer) GetBid(context.Context, *GetBidRequest) (*GetBidResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBid not implemented")
+}
 func (UnimplementedPersistenceServiceServer) SaveMatch(context.Context, *SaveMatchRequest) (*SaveMatchResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveMatch not implemented")
 }
@@ -160,6 +306,36 @@ func (UnimplementedPersistenceServiceServer) UpdateAuctionCloseTime(context.Cont
 }
 func (UnimplementedPersistenceServiceServer) ListEvents(context.Context, *ListEventsRequest) (*ListEventsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListEvents not implemented")
+}
+func (UnimplementedPersistenceServiceServer) ListScheduledDueAuctions(context.Context, *ListScheduledDueAuctionsRequest) (*ListActiveAuctionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListScheduledDueAuctions not implemented")
+}
+func (UnimplementedPersistenceServiceServer) UpdateAuctionStatus(context.Context, *UpdateAuctionStatusRequest) (*UpdateAuctionStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateAuctionStatus not implemented")
+}
+func (UnimplementedPersistenceServiceServer) GetAuction(context.Context, *GetAuctionRequest) (*GetAuctionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetAuction not implemented")
+}
+func (UnimplementedPersistenceServiceServer) GetMatchByItemID(context.Context, *GetMatchByItemIDRequest) (*GetMatchByItemIDResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMatchByItemID not implemented")
+}
+func (UnimplementedPersistenceServiceServer) ListUpcomingAuctions(context.Context, *ListUpcomingAuctionsRequest) (*ListUpcomingAuctionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListUpcomingAuctions not implemented")
+}
+func (UnimplementedPersistenceServiceServer) ListMatches(context.Context, *ListMatchesRequest) (*ListMatchesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMatches not implemented")
+}
+func (UnimplementedPersistenceServiceServer) GetMatch(context.Context, *GetMatchRequest) (*GetMatchResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMatch not implemented")
+}
+func (UnimplementedPersistenceServiceServer) ListAllAuctions(context.Context, *ListAllAuctionsRequest) (*ListAllAuctionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAllAuctions not implemented")
+}
+func (UnimplementedPersistenceServiceServer) CancelAuction(context.Context, *CancelAuctionRequest) (*CancelAuctionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelAuction not implemented")
+}
+func (UnimplementedPersistenceServiceServer) ListClosedAuctions(context.Context, *ListClosedAuctionsRequest) (*ListClosedAuctionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListClosedAuctions not implemented")
 }
 func (UnimplementedPersistenceServiceServer) mustEmbedUnimplementedPersistenceServiceServer() {}
 func (UnimplementedPersistenceServiceServer) testEmbeddedByValue()                            {}
@@ -214,6 +390,24 @@ func _PersistenceService_UpdateBidStatus_Handler(srv interface{}, ctx context.Co
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PersistenceServiceServer).UpdateBidStatus(ctx, req.(*UpdateBidStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PersistenceService_GetBid_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBidRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).GetBid(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_GetBid_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).GetBid(ctx, req.(*GetBidRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -308,6 +502,186 @@ func _PersistenceService_ListEvents_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PersistenceService_ListScheduledDueAuctions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListScheduledDueAuctionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).ListScheduledDueAuctions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_ListScheduledDueAuctions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).ListScheduledDueAuctions(ctx, req.(*ListScheduledDueAuctionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PersistenceService_UpdateAuctionStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateAuctionStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).UpdateAuctionStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_UpdateAuctionStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).UpdateAuctionStatus(ctx, req.(*UpdateAuctionStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PersistenceService_GetAuction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAuctionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).GetAuction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_GetAuction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).GetAuction(ctx, req.(*GetAuctionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PersistenceService_GetMatchByItemID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMatchByItemIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).GetMatchByItemID(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_GetMatchByItemID_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).GetMatchByItemID(ctx, req.(*GetMatchByItemIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PersistenceService_ListUpcomingAuctions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUpcomingAuctionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).ListUpcomingAuctions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_ListUpcomingAuctions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).ListUpcomingAuctions(ctx, req.(*ListUpcomingAuctionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PersistenceService_ListMatches_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMatchesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).ListMatches(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_ListMatches_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).ListMatches(ctx, req.(*ListMatchesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PersistenceService_GetMatch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMatchRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).GetMatch(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_GetMatch_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).GetMatch(ctx, req.(*GetMatchRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PersistenceService_ListAllAuctions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAllAuctionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).ListAllAuctions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_ListAllAuctions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).ListAllAuctions(ctx, req.(*ListAllAuctionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PersistenceService_CancelAuction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelAuctionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).CancelAuction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_CancelAuction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).CancelAuction(ctx, req.(*CancelAuctionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PersistenceService_ListClosedAuctions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListClosedAuctionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).ListClosedAuctions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_ListClosedAuctions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).ListClosedAuctions(ctx, req.(*ListClosedAuctionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PersistenceService_ServiceDesc is the grpc.ServiceDesc for PersistenceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -322,6 +696,10 @@ var PersistenceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateBidStatus",
 			Handler:    _PersistenceService_UpdateBidStatus_Handler,
+		},
+		{
+			MethodName: "GetBid",
+			Handler:    _PersistenceService_GetBid_Handler,
 		},
 		{
 			MethodName: "SaveMatch",
@@ -342,6 +720,46 @@ var PersistenceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListEvents",
 			Handler:    _PersistenceService_ListEvents_Handler,
+		},
+		{
+			MethodName: "ListScheduledDueAuctions",
+			Handler:    _PersistenceService_ListScheduledDueAuctions_Handler,
+		},
+		{
+			MethodName: "UpdateAuctionStatus",
+			Handler:    _PersistenceService_UpdateAuctionStatus_Handler,
+		},
+		{
+			MethodName: "GetAuction",
+			Handler:    _PersistenceService_GetAuction_Handler,
+		},
+		{
+			MethodName: "GetMatchByItemID",
+			Handler:    _PersistenceService_GetMatchByItemID_Handler,
+		},
+		{
+			MethodName: "ListUpcomingAuctions",
+			Handler:    _PersistenceService_ListUpcomingAuctions_Handler,
+		},
+		{
+			MethodName: "ListMatches",
+			Handler:    _PersistenceService_ListMatches_Handler,
+		},
+		{
+			MethodName: "GetMatch",
+			Handler:    _PersistenceService_GetMatch_Handler,
+		},
+		{
+			MethodName: "ListAllAuctions",
+			Handler:    _PersistenceService_ListAllAuctions_Handler,
+		},
+		{
+			MethodName: "CancelAuction",
+			Handler:    _PersistenceService_CancelAuction_Handler,
+		},
+		{
+			MethodName: "ListClosedAuctions",
+			Handler:    _PersistenceService_ListClosedAuctions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

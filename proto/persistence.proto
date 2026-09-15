@@ -10,11 +10,22 @@ import "google/protobuf/timestamp.proto";
 service PersistenceService {
   rpc SaveBid(SaveBidRequest) returns (SaveBidResponse);
   rpc UpdateBidStatus(UpdateBidStatusRequest) returns (UpdateBidStatusResponse);
+  rpc GetBid(GetBidRequest) returns (GetBidResponse);
   rpc SaveMatch(SaveMatchRequest) returns (SaveMatchResponse);
   rpc CreateAuction(CreateAuctionRequest) returns (CreateAuctionResponse);
   rpc ListActiveAuctions(ListActiveAuctionsRequest) returns (ListActiveAuctionsResponse);
   rpc UpdateAuctionCloseTime(UpdateAuctionCloseTimeRequest) returns (UpdateAuctionCloseTimeResponse);
   rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
+  rpc ListScheduledDueAuctions(ListScheduledDueAuctionsRequest) returns (ListActiveAuctionsResponse);
+  rpc UpdateAuctionStatus(UpdateAuctionStatusRequest) returns (UpdateAuctionStatusResponse);
+  rpc GetAuction(GetAuctionRequest) returns (GetAuctionResponse);
+  rpc GetMatchByItemID(GetMatchByItemIDRequest) returns (GetMatchByItemIDResponse);
+  rpc ListUpcomingAuctions(ListUpcomingAuctionsRequest) returns (ListUpcomingAuctionsResponse);
+  rpc ListMatches(ListMatchesRequest) returns (ListMatchesResponse);
+  rpc GetMatch(GetMatchRequest) returns (GetMatchResponse);
+  rpc ListAllAuctions(ListAllAuctionsRequest) returns (ListAllAuctionsResponse);
+  rpc CancelAuction(CancelAuctionRequest) returns (CancelAuctionResponse);
+  rpc ListClosedAuctions(ListClosedAuctionsRequest) returns (ListClosedAuctionsResponse);
 }
 
 message SaveBidRequest {
@@ -37,6 +48,13 @@ message UpdateBidStatusResponse {
   bool success = 1;
   string error = 2;
 }
+message GetBidRequest {
+  string bid_id = 1;
+}
+
+message GetBidResponse {
+  common.Bid bid = 1;
+}
 
 message SaveMatchRequest {
   common.Match match = 1;
@@ -57,6 +75,12 @@ message Event {
 }
 message CreateAuctionRequest {
   google.protobuf.Timestamp closes_at = 1;
+  google.protobuf.Timestamp start_at = 2;
+  string seller_id = 3;
+  string title = 4;
+  string description = 5;
+  string image_url = 6;
+  int64 starting_price = 7;
 }
 
 message CreateAuctionResponse {
@@ -84,4 +108,69 @@ message ListEventsRequest {
 
 message ListEventsResponse {
   repeated Event events = 1;
+}
+message ListScheduledDueAuctionsRequest {
+  google.protobuf.Timestamp now = 1;
+}
+
+message UpdateAuctionStatusRequest {
+  string auction_id = 1;
+  string status = 2;
+}
+
+message UpdateAuctionStatusResponse {
+  bool success = 1;
+  string error = 2;
+}
+message GetAuctionRequest {
+  string auction_id = 1;
+}
+
+message GetAuctionResponse {
+  common.Auction auction = 1;
+}
+message GetMatchByItemIDRequest {
+  string item_id = 1;
+}
+
+message GetMatchByItemIDResponse {
+  common.Match match = 1;
+}
+message ListUpcomingAuctionsRequest {
+  google.protobuf.Timestamp now = 1;
+}
+
+message ListUpcomingAuctionsResponse {
+  repeated common.Auction auctions = 1;
+}
+message ListMatchesRequest {}
+
+message ListMatchesResponse {
+  repeated common.Match matches = 1;
+}
+
+message GetMatchRequest {
+  string match_id = 1;
+}
+
+message GetMatchResponse {
+  common.Match match = 1;
+}
+message ListAllAuctionsRequest {}
+
+message ListAllAuctionsResponse {
+    repeated common.Auction auctions = 1;
+}
+message CancelAuctionRequest {
+    string auction_id = 1;
+}
+
+message CancelAuctionResponse {
+    bool success = 1;
+    string error = 2;
+}
+message ListClosedAuctionsRequest {}
+
+message ListClosedAuctionsResponse {
+  repeated common.Auction auctions = 1;
 }

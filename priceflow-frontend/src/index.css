@@ -1,0 +1,81 @@
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-heading: 'Manrope', sans-serif;
+  --font-body: 'Hanken Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --color-pf-primary-dark: #00453D;
+  --color-pf-primary: #005F54;
+  --color-pf-mint: #8CD6C8;
+
+  --color-pf-heading: #0B1C30;
+  --color-pf-body: #3F4946;
+  --color-pf-[#5D5E61]: #5D5E61;
+  --color-pf-[#636467]: #636467;
+  --color-pf-[#6F7976]: #6F7976;
+
+  --color-pf-border-muted: #BEC9C5;
+  --color-pf-border-light: #E2E2E5;
+
+  --color-pf-bg: #F8F9FF;
+  --color-pf-surface-1: #EFF4FF;
+  --color-pf-surface-2: #E5EEFF;
+  --color-pf-surface-3: #DCE9FF;
+  --color-pf-surface-4: #D3E4FE;
+
+  --color-pf-error: #BA1A1A;
+  --color-pf-error-dark: #93000A;
+}
+
+:root {
+  --font-heading: 'Manrope', sans-serif;
+  --font-body: 'Hanken Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  font-family: var(--font-body);
+  color: #3F4946;
+  background-color: #F8F9FF;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #F8F9FF;
+  color: #3F4946;
+  font-family: 'Hanken Grotesk', sans-serif;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Manrope', sans-serif;
+  color: #0B1C30;
+}
+
+.font-heading {
+  font-family: 'Manrope', sans-serif;
+}
+
+.font-body {
+  font-family: 'Hanken Grotesk', sans-serif;
+}
+
+.font-mono, .font-data {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Hide scrollbar for clean horizontal tabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

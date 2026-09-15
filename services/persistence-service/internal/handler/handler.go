@@ -2,13 +2,18 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"log"
 	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/ahmedmahsook/priceflow/proto/gen"
 	"github.com/ahmedmahsook/priceflow/services/persistence-service/internal/model"
 	"github.com/ahmedmahsook/priceflow/services/persistence-service/internal/service"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type Server struct {
@@ -32,7 +37,11 @@ func NewServer(
 		eventService:   eventService,
 	}
 }
-func (s *Server) SaveBid(ctx context.Context, req *gen.SaveBidRequest) (*gen.SaveBidResponse, error) {
+
+func (s *Server) SaveBid(
+	ctx context.Context,
+	req *gen.SaveBidRequest,
+) (*gen.SaveBidResponse, error) {
 	bid := &model.Bid{
 		ID:          req.Bid.BidId,
 		ItemID:      req.Bid.ItemId,
@@ -45,7 +54,10 @@ func (s *Server) SaveBid(ctx context.Context, req *gen.SaveBidRequest) (*gen.Sav
 
 	createdAt, err := time.Parse(time.RFC3339Nano, req.Event.CreatedAt)
 	if err != nil {
-		return &gen.SaveBidResponse{Success: false, Error: err.Error()}, nil
+		return &gen.SaveBidResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
 	}
 
 	event := &model.Event{
@@ -58,7 +70,10 @@ func (s *Server) SaveBid(ctx context.Context, req *gen.SaveBidRequest) (*gen.Sav
 	}
 
 	if err := s.bidService.PlaceBidWithEvent(ctx, bid, event); err != nil {
-		return &gen.SaveBidResponse{Success: false, Error: err.Error()}, nil
+		return &gen.SaveBidResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
 	}
 
 	return &gen.SaveBidResponse{Success: true}, nil
@@ -79,10 +94,31 @@ func protoStatusToString(s gen.BidStatus) string {
 	}
 }
 
-func (s *Server) UpdateBidStatus(ctx context.Context, req *gen.UpdateBidStatusRequest) (*gen.UpdateBidStatusResponse, error) {
+func stringToProtoStatus(s string) gen.BidStatus {
+	switch s {
+	case "active":
+		return gen.BidStatus_BID_STATUS_ACTIVE
+	case "matched":
+		return gen.BidStatus_BID_STATUS_MATCHED
+	case "released":
+		return gen.BidStatus_BID_STATUS_RELEASED
+	case "cancelled":
+		return gen.BidStatus_BID_STATUS_CANCELLED
+	default:
+		return gen.BidStatus_BID_STATUS_UNSPECIFIED
+	}
+}
+
+func (s *Server) UpdateBidStatus(
+	ctx context.Context,
+	req *gen.UpdateBidStatusRequest,
+) (*gen.UpdateBidStatusResponse, error) {
 	createdAt, err := time.Parse(time.RFC3339Nano, req.Event.CreatedAt)
 	if err != nil {
-		return &gen.UpdateBidStatusResponse{Success: false, Error: err.Error()}, nil
+		return &gen.UpdateBidStatusResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
 	}
 
 	event := &model.Event{
@@ -96,53 +132,117 @@ func (s *Server) UpdateBidStatus(ctx context.Context, req *gen.UpdateBidStatusRe
 
 	status := protoStatusToString(req.Status)
 
-	if err := s.bidService.CancelBidWithEvent(ctx, req.BidId, status, event); err != nil {
-		return &gen.UpdateBidStatusResponse{Success: false, Error: err.Error()}, nil
+	if err := s.bidService.CancelBidWithEvent(
+		ctx,
+		req.BidId,
+		status,
+		event,
+	); err != nil {
+		return &gen.UpdateBidStatusResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
 	}
 
 	return &gen.UpdateBidStatusResponse{Success: true}, nil
 }
-func (s *Server) CreateAuction(ctx context.Context, req *gen.CreateAuctionRequest) (*gen.CreateAuctionResponse, error) {
+
+func (s *Server) GetBid(
+	ctx context.Context,
+	req *gen.GetBidRequest,
+) (*gen.GetBidResponse, error) {
+	bid, err := s.bidService.GetBid(
+		ctx,
+		req.BidId,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &gen.GetBidResponse{
+		Bid: &gen.Bid{
+			BidId:       bid.ID,
+			ItemId:      bid.ItemID,
+			BidderId:    bid.BidderID,
+			Price:       bid.Price,
+			Status:      stringToProtoStatus(bid.Status),
+			SequenceNo:  bid.SequenceNo,
+			SubmittedAt: timestamppb.New(bid.SubmittedAt),
+		},
+	}, nil
+}
+
+func (s *Server) CreateAuction(
+	ctx context.Context,
+	req *gen.CreateAuctionRequest,
+) (*gen.CreateAuctionResponse, error) {
 	log.Printf("received closes_at: %v", req.ClosesAt)
 
-	auction, err := s.auctionService.CreateAuction(ctx, req.ClosesAt.AsTime())
+	auction, err := s.auctionService.CreateAuction(
+		ctx,
+		req.SellerId,
+		req.Title,
+		req.Description,
+		req.ImageUrl,
+		req.StartingPrice,
+		req.StartAt.AsTime(),
+		req.ClosesAt.AsTime(),
+	)
 	if err != nil {
 		return nil, err
 	}
 
 	return &gen.CreateAuctionResponse{
 		Auction: &gen.Auction{
-			Id:        auction.ID,
-			ClosesAt:  timestamppb.New(auction.ClosesAt),
-			Status:    string(auction.Status),
-			CreatedAt: timestamppb.New(auction.CreatedAt),
+			Id:            auction.ID,
+			SellerId:      auction.SellerID,
+			Title:         auction.Title,
+			Description:   auction.Description,
+			ImageUrl:      auction.ImageURL,
+			StartingPrice: auction.StartingPrice,
+			StartAt:       timestamppb.New(auction.StartAt),
+			ClosesAt:      timestamppb.New(auction.ClosesAt),
+			Status:        string(auction.Status),
+			CreatedAt:     timestamppb.New(auction.CreatedAt),
 		},
 	}, nil
 }
 
-func (s *Server) ListActiveAuctions(ctx context.Context, req *gen.ListActiveAuctionsRequest) (*gen.ListActiveAuctionsResponse, error) {
+func (s *Server) ListActiveAuctions(
+	ctx context.Context,
+	req *gen.ListActiveAuctionsRequest,
+) (*gen.ListActiveAuctionsResponse, error) {
 	auctions, err := s.auctionService.ListActiveAuctions(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	pbAuctions := make([]*gen.Auction, 0, len(auctions))
+
 	for _, a := range auctions {
 		pbAuctions = append(pbAuctions, &gen.Auction{
-			Id:        a.ID,
-			ClosesAt:  timestamppb.New(a.ClosesAt),
-			Status:    string(a.Status),
-			CreatedAt: timestamppb.New(a.CreatedAt),
+			Id:            a.ID,
+			SellerId:      a.SellerID,
+			Title:         a.Title,
+			Description:   a.Description,
+			ImageUrl:      a.ImageURL,
+			StartingPrice: a.StartingPrice,
+			StartAt:       timestamppb.New(a.StartAt),
+			ClosesAt:      timestamppb.New(a.ClosesAt),
+			Status:        string(a.Status),
+			CreatedAt:     timestamppb.New(a.CreatedAt),
 		})
 	}
 
-	return &gen.ListActiveAuctionsResponse{Auctions: pbAuctions}, nil
+	return &gen.ListActiveAuctionsResponse{
+		Auctions: pbAuctions,
+	}, nil
 }
+
 func (s *Server) UpdateAuctionCloseTime(
 	ctx context.Context,
 	req *gen.UpdateAuctionCloseTimeRequest,
 ) (*gen.UpdateAuctionCloseTimeResponse, error) {
-
 	err := s.auctionService.UpdateAuctionCloseTime(
 		ctx,
 		req.AuctionId,
@@ -160,6 +260,7 @@ func (s *Server) UpdateAuctionCloseTime(
 		Success: true,
 	}, nil
 }
+
 func (s *Server) ListEvents(
 	ctx context.Context,
 	req *gen.ListEventsRequest,
@@ -169,6 +270,7 @@ func (s *Server) ListEvents(
 		req.AuctionIds,
 		req.EventTypes,
 	)
+
 	if err != nil {
 		return nil, err
 	}
@@ -188,5 +290,213 @@ func (s *Server) ListEvents(
 
 	return &gen.ListEventsResponse{
 		Events: pbEvents,
+	}, nil
+}
+
+func (s *Server) ListScheduledDueAuctions(
+	ctx context.Context,
+	req *gen.ListScheduledDueAuctionsRequest,
+) (*gen.ListActiveAuctionsResponse, error) {
+	auctions, err := s.auctionService.ListScheduledDue(
+		ctx,
+		req.Now.AsTime(),
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	pbAuctions := make([]*gen.Auction, 0, len(auctions))
+
+	for _, a := range auctions {
+		pbAuctions = append(pbAuctions, &gen.Auction{
+			Id:            a.ID,
+			SellerId:      a.SellerID,
+			Title:         a.Title,
+			Description:   a.Description,
+			ImageUrl:      a.ImageURL,
+			StartingPrice: a.StartingPrice,
+			StartAt:       timestamppb.New(a.StartAt),
+			ClosesAt:      timestamppb.New(a.ClosesAt),
+			Status:        string(a.Status),
+			CreatedAt:     timestamppb.New(a.CreatedAt),
+		})
+	}
+
+	return &gen.ListActiveAuctionsResponse{
+		Auctions: pbAuctions,
+	}, nil
+}
+
+func (s *Server) UpdateAuctionStatus(
+	ctx context.Context,
+	req *gen.UpdateAuctionStatusRequest,
+) (*gen.UpdateAuctionStatusResponse, error) {
+	err := s.auctionService.UpdateAuctionStatus(
+		ctx,
+		req.AuctionId,
+		model.AuctionStatus(req.Status),
+	)
+
+	if err != nil {
+		return &gen.UpdateAuctionStatusResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	return &gen.UpdateAuctionStatusResponse{
+		Success: true,
+	}, nil
+}
+
+func (s *Server) GetAuction(
+	ctx context.Context,
+	req *gen.GetAuctionRequest,
+) (*gen.GetAuctionResponse, error) {
+	auction, err := s.auctionService.GetAuction(
+		ctx,
+		req.AuctionId,
+	)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, status.Error(codes.NotFound, "auction not found")
+		}
+
+		return nil, status.Error(codes.Internal, "failed to get auction")
+	}
+
+	return &gen.GetAuctionResponse{
+		Auction: &gen.Auction{
+			Id:            auction.ID,
+			SellerId:      auction.SellerID,
+			Title:         auction.Title,
+			Description:   auction.Description,
+			ImageUrl:      auction.ImageURL,
+			StartingPrice: auction.StartingPrice,
+			StartAt:       timestamppb.New(auction.StartAt),
+			ClosesAt:      timestamppb.New(auction.ClosesAt),
+			Status:        string(auction.Status),
+			CreatedAt:     timestamppb.New(auction.CreatedAt),
+		},
+	}, nil
+}
+
+func (s *Server) ListUpcomingAuctions(
+	ctx context.Context,
+	req *gen.ListUpcomingAuctionsRequest,
+) (*gen.ListUpcomingAuctionsResponse, error) {
+	auctions, err := s.auctionService.ListUpcomingAuctions(
+		ctx,
+		req.Now.AsTime(),
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	pbAuctions := make([]*gen.Auction, 0, len(auctions))
+
+	for _, a := range auctions {
+		pbAuctions = append(pbAuctions, &gen.Auction{
+			Id:            a.ID,
+			SellerId:      a.SellerID,
+			Title:         a.Title,
+			Description:   a.Description,
+			ImageUrl:      a.ImageURL,
+			StartingPrice: a.StartingPrice,
+			StartAt:       timestamppb.New(a.StartAt),
+			ClosesAt:      timestamppb.New(a.ClosesAt),
+			Status:        string(a.Status),
+			CreatedAt:     timestamppb.New(a.CreatedAt),
+		})
+	}
+
+	return &gen.ListUpcomingAuctionsResponse{
+		Auctions: pbAuctions,
+	}, nil
+}
+
+func (s *Server) ListAllAuctions(
+	ctx context.Context,
+	req *gen.ListAllAuctionsRequest,
+) (*gen.ListAllAuctionsResponse, error) {
+	auctions, err := s.auctionService.ListAllAuctions(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	pbAuctions := make([]*gen.Auction, 0, len(auctions))
+
+	for _, a := range auctions {
+		pbAuctions = append(pbAuctions, &gen.Auction{
+			Id:            a.ID,
+			SellerId:      a.SellerID,
+			Title:         a.Title,
+			Description:   a.Description,
+			ImageUrl:      a.ImageURL,
+			StartingPrice: a.StartingPrice,
+			StartAt:       timestamppb.New(a.StartAt),
+			ClosesAt:      timestamppb.New(a.ClosesAt),
+			Status:        string(a.Status),
+			CreatedAt:     timestamppb.New(a.CreatedAt),
+		})
+	}
+
+	return &gen.ListAllAuctionsResponse{
+		Auctions: pbAuctions,
+	}, nil
+}
+
+func (s *Server) CancelAuction(
+	ctx context.Context,
+	req *gen.CancelAuctionRequest,
+) (*gen.CancelAuctionResponse, error) {
+	err := s.auctionService.CancelAuction(
+		ctx,
+		req.AuctionId,
+	)
+
+	if err != nil {
+		return &gen.CancelAuctionResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	return &gen.CancelAuctionResponse{
+		Success: true,
+	}, nil
+}
+
+func (s *Server) ListClosedAuctions(
+	ctx context.Context,
+	req *gen.ListClosedAuctionsRequest,
+) (*gen.ListClosedAuctionsResponse, error) {
+	auctions, err := s.auctionService.ListClosedAuctions(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	pbAuctions := make([]*gen.Auction, 0, len(auctions))
+
+	for _, a := range auctions {
+		pbAuctions = append(pbAuctions, &gen.Auction{
+			Id:            a.ID,
+			SellerId:      a.SellerID,
+			Title:         a.Title,
+			Description:   a.Description,
+			ImageUrl:      a.ImageURL,
+			StartingPrice: a.StartingPrice,
+			StartAt:       timestamppb.New(a.StartAt),
+			ClosesAt:      timestamppb.New(a.ClosesAt),
+			Status:        string(a.Status),
+			CreatedAt:     timestamppb.New(a.CreatedAt),
+		})
+	}
+
+	return &gen.ListClosedAuctionsResponse{
+		Auctions: pbAuctions,
 	}, nil
 }

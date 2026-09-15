@@ -21,3 +21,16 @@ func (s *MatchService) SaveMatch(ctx context.Context, match *model.Match) error 
 	matchRepo := repository.NewMatchRepository(s.pool)
 	return matchRepo.SaveMatch(ctx, match)
 }
+func (s *MatchService) GetMatchByItemID(ctx context.Context, itemID string) (*model.Match, error) {
+	matchRepo := repository.NewMatchRepository(s.pool)
+	return matchRepo.GetMatchByItemID(ctx, itemID)
+}
+func (s *MatchService) ListMatches(ctx context.Context) ([]*model.Match, error) {
+	matchRepo := repository.NewMatchRepository(s.pool)
+	return matchRepo.ListMatches(ctx)
+}
+
+func (s *MatchService) GetMatch(ctx context.Context, matchID string) (*model.Match, error) {
+	matchRepo := repository.NewMatchRepository(s.pool)
+	return matchRepo.GetMatch(ctx, matchID)
+}

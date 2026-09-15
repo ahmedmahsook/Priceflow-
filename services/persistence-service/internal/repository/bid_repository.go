@@ -11,8 +11,8 @@ import (
 type Querier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
-
 type BidRepository struct {
 	db Querier
 }
@@ -43,4 +43,45 @@ func (r *BidRepository) UpdateStatus(ctx context.Context, bidID string, status s
 	`
 	_, err := r.db.Exec(ctx, query, status, bidID)
 	return err
+}
+func (r *BidRepository) HasBids(ctx context.Context, itemID string) (bool, error) {
+	query := `
+		SELECT EXISTS (
+			SELECT 1
+			FROM bids
+			WHERE item_id = $1
+		)
+	`
+
+	var exists bool
+	if err := r.db.QueryRow(ctx, query, itemID).Scan(&exists); err != nil {
+		return false, err
+	}
+
+	return exists, nil
+}
+func (r *BidRepository) GetBid(ctx context.Context, bidID string) (*model.Bid, error) {
+	query := `
+		SELECT bid_id, item_id, bidder_id, price, status, sequence_no, submitted_at
+		FROM bids
+		WHERE bid_id = $1
+	`
+
+	row := r.db.QueryRow(ctx, query, bidID)
+
+	bid := &model.Bid{}
+
+	if err := row.Scan(
+		&bid.ID,
+		&bid.ItemID,
+		&bid.BidderID,
+		&bid.Price,
+		&bid.Status,
+		&bid.SequenceNo,
+		&bid.SubmittedAt,
+	); err != nil {
+		return nil, err
+	}
+
+	return bid, nil
 }

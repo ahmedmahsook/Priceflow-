@@ -48,4 +48,10 @@ message Auction {
   google.protobuf.Timestamp closes_at = 2;
   string status = 3;
   google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp start_at = 5;
+  string seller_id = 6;
+  string title = 7;
+  string description = 8;
+  string image_url = 9;
+  int64 starting_price = 10;
 }

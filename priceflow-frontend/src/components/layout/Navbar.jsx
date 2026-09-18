@@ -13,6 +13,7 @@ export default function Navbar() {
   const navLinks = [
     { label: "Auctions", path: "/auctions" },
     { label: "My Bids", path: "/bids" },
+    { label: "Wallet", path: "/wallet" },
     { label: "Matches", path: "/matches" },
     { label: "Watchlist", path: "/watchlist" },
     { label: "Analytics", path: "/analytics" },
@@ -107,6 +108,13 @@ export default function Navbar() {
                       <p className="font-body text-xs font-semibold text-[#0B1C30] truncate">{user.email}</p>
                       <p className="font-mono text-[10px] text-[#6F7976] uppercase">{user.role || "User"}</p>
                     </div>
+                    <Link
+                      to="/wallet"
+                      onClick={() => setDropdownOpen(false)}
+                      className="block px-3 py-1.5 font-body text-xs text-[#3F4946] hover:bg-[#F8F9FF]"
+                    >
+                      Wallet
+                    </Link>
                     <Link
                       to="/settings"
                       onClick={() => setDropdownOpen(false)}

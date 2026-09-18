@@ -53,13 +53,14 @@ export function formatDate(value) {
 }
 
 /**
- * Format price in Indian Rupees (₹) with 2 decimal places
+ * Format price in Indian Rupees (₹) with Indian locale grouping (e.g. ₹1,25,000)
  */
-export function formatCurrency(amount) {
+export function formatCurrency(amount, options = {}) {
   const num = Number(amount || 0);
-  return `₹${num.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+  const showDecimals = options.showDecimals ?? (num % 1 !== 0);
+  return `₹${num.toLocaleString("en-IN", {
+    minimumFractionDigits: showDecimals ? 2 : 0,
+    maximumFractionDigits: showDecimals ? 2 : 0,
   })}`;
 }
 

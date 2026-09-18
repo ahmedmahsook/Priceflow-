@@ -79,7 +79,7 @@ func (s *EscrowServer) TransitionStatus(ctx context.Context, req *pb.TransitionS
 }
 
 func toProtoEscrow(e *model.Escrow) *pb.Escrow {
-	return &pb.Escrow{
+	result := &pb.Escrow{
 		EscrowId:  e.EscrowID,
 		AuctionId: e.AuctionID,
 		MatchId:   e.MatchID,
@@ -91,6 +91,12 @@ func toProtoEscrow(e *model.Escrow) *pb.Escrow {
 		CreatedAt: timestamppb.New(e.CreatedAt),
 		UpdatedAt: timestamppb.New(e.UpdatedAt),
 	}
+
+	if e.ProtectionStartedAt != nil {
+		result.ProtectionStartedAt = timestamppb.New(*e.ProtectionStartedAt)
+	}
+
+	return result
 }
 func (s *EscrowServer) RefundEscrow(ctx context.Context, req *pb.RefundEscrowRequest) (*pb.RefundEscrowResponse, error) {
 	err := s.service.RefundEscrow(ctx, req.GetEscrowId())
@@ -104,4 +110,88 @@ func (s *EscrowServer) RefundEscrow(ctx context.Context, req *pb.RefundEscrowReq
 	return &pb.RefundEscrowResponse{
 		Success: true,
 	}, nil
+}
+func (s *EscrowServer) MarkShipped(ctx context.Context, req *pb.MarkShippedRequest) (*pb.MarkShippedResponse, error) {
+	if req.EscrowId == "" {
+		return &pb.MarkShippedResponse{
+			Success: false,
+			Error:   "escrow id is required",
+		}, nil
+	}
+
+	if err := s.service.MarkShipped(ctx, req.EscrowId); err != nil {
+		return &pb.MarkShippedResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	return &pb.MarkShippedResponse{
+		Success: true,
+	}, nil
+}
+func (s *EscrowServer) SettleEscrow(ctx context.Context, req *pb.SettleEscrowRequest) (*pb.SettleEscrowResponse, error) {
+	if req.EscrowId == "" {
+		return &pb.SettleEscrowResponse{
+			Success: false,
+			Error:   "escrow id is required",
+		}, nil
+	}
+
+	if err := s.service.SettleEscrow(ctx, req.EscrowId); err != nil {
+		return &pb.SettleEscrowResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	return &pb.SettleEscrowResponse{
+		Success: true,
+	}, nil
+}
+func (s *EscrowServer) StartProtection(ctx context.Context, req *pb.StartProtectionRequest) (*pb.StartProtectionResponse, error) {
+	err := s.service.StartProtection(ctx, req.GetEscrowId())
+	if err != nil {
+		return &pb.StartProtectionResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	return &pb.StartProtectionResponse{
+		Success: true,
+	}, nil
+}
+func (s *EscrowServer) ClaimSettlement(ctx context.Context, req *pb.ClaimSettlementRequest) (*pb.ClaimSettlementResponse, error) {
+    err := s.service.ClaimSettlement(ctx, req.GetEscrowId())
+    if err != nil {
+        return &pb.ClaimSettlementResponse{
+            Success: false,
+            Error:   err.Error(),
+        }, nil
+    }
+
+    return &pb.ClaimSettlementResponse{
+        Success: true,
+    }, nil
+}
+func (s *EscrowServer) ListEscrows(ctx context.Context, req *pb.ListEscrowsRequest) (*pb.ListEscrowsResponse, error) {
+	escrows, err := s.service.ListEscrows(ctx)
+	if err != nil {
+		return &pb.ListEscrowsResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	response := &pb.ListEscrowsResponse{
+		Success: true,
+		Escrows: make([]*pb.Escrow, 0, len(escrows)),
+	}
+
+	for _, escrow := range escrows {
+		response.Escrows = append(response.Escrows, toProtoEscrow(escrow))
+	}
+
+	return response, nil
 }

@@ -36,6 +36,11 @@ func main() {
 		walletAddr = "localhost:50054"
 	}
 
+	orderAddr := os.Getenv("ORDER_SERVICE_ADDR")
+	if orderAddr == "" {
+		orderAddr = "localhost:50052"
+	}
+
 	bidBookConn, err := grpc.NewClient(
 		bidBookAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -72,12 +77,22 @@ func main() {
 	}
 	defer walletConn.Close()
 
-	matcher := service.NewMatcher(
-		pb.NewBidBookEngineClient(bidBookConn),
-		pb.NewPersistenceServiceClient(persistConn),
-		pb.NewEscrowServiceClient(escrowConn),
-		pb.NewWalletServiceClient(walletConn),
+	orderConn, err := grpc.NewClient(
+		orderAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
+	if err != nil {
+		log.Fatalf("failed to connect to order service: %v", err)
+	}
+	defer orderConn.Close()
+
+matcher := service.NewMatcher(
+	pb.NewBidBookEngineClient(bidBookConn),
+	pb.NewPersistenceServiceClient(persistConn),
+	pb.NewEscrowServiceClient(escrowConn),
+	pb.NewWalletServiceClient(walletConn),
+	pb.NewOrderServiceClient(persistConn),
+)
 
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()

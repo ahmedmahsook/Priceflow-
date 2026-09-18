@@ -3,7 +3,9 @@ package repository
 import (
 	"context"
 	"fmt"
+	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/ahmedmahsook/priceflow/services/escrow-service/internal/model"
 )
 
@@ -48,7 +50,7 @@ func (r *EscrowRepository) CreateEscrow(ctx context.Context, db Querier, e *mode
 
 func (r *EscrowRepository) GetEscrowByID(ctx context.Context, db Querier, escrowID string) (*model.Escrow, error) {
 	query := `
-		SELECT escrow_id, auction_id, match_id, bid_id, buyer_id, seller_id, amount, status, created_at, updated_at
+		SELECT escrow_id, auction_id, match_id, bid_id, buyer_id, seller_id, amount, status, created_at, updated_at, protection_started_at
 		FROM escrows
 		WHERE escrow_id = $1
 	`
@@ -68,6 +70,7 @@ func (r *EscrowRepository) GetEscrowByID(ctx context.Context, db Querier, escrow
 		&e.Status,
 		&e.CreatedAt,
 		&e.UpdatedAt,
+		&e.ProtectionStartedAt,
 	); err != nil {
 		return nil, err
 	}
@@ -77,7 +80,7 @@ func (r *EscrowRepository) GetEscrowByID(ctx context.Context, db Querier, escrow
 
 func (r *EscrowRepository) GetEscrowByAuctionID(ctx context.Context, db Querier, auctionID string) (*model.Escrow, error) {
 	query := `
-		SELECT escrow_id, auction_id, match_id, bid_id, buyer_id, seller_id, amount, status, created_at, updated_at
+		SELECT escrow_id, auction_id, match_id, bid_id, buyer_id, seller_id, amount, status, created_at, updated_at, protection_started_at
 		FROM escrows
 		WHERE auction_id = $1
 	`
@@ -97,6 +100,7 @@ func (r *EscrowRepository) GetEscrowByAuctionID(ctx context.Context, db Querier,
 		&e.Status,
 		&e.CreatedAt,
 		&e.UpdatedAt,
+		&e.ProtectionStartedAt,
 	); err != nil {
 		return nil, err
 	}
@@ -123,6 +127,7 @@ func (r *EscrowRepository) UpdateStatus(ctx context.Context, db Querier, escrowI
 
 	return nil
 }
+
 func (r *EscrowRepository) ClaimRefund(ctx context.Context, db Querier, escrowID string) error {
 	query := `
 		UPDATE escrows
@@ -142,4 +147,185 @@ func (r *EscrowRepository) ClaimRefund(ctx context.Context, db Querier, escrowID
 	}
 
 	return nil
+}
+
+func (r *EscrowRepository) MarkShipped(ctx context.Context, db Querier, escrowID string) error {
+	query := `
+		UPDATE escrows
+		SET status = 'SHIPPED',
+		    updated_at = NOW()
+		WHERE escrow_id = $1
+	`
+
+	tag, err := db.Exec(
+		ctx,
+		query,
+		escrowID,
+	)
+	if err != nil {
+		return err
+	}
+
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("escrow not found: %s", escrowID)
+	}
+
+	return nil
+}
+
+func (r *EscrowRepository) ClaimSettlement(ctx context.Context, db Querier, escrowID string) error {
+	query := `
+		UPDATE escrows
+		SET status = 'SETTLEMENT_PENDING',
+		    updated_at = NOW()
+		WHERE escrow_id = $1
+		  AND status IN ('SHIPPED', 'DISPUTED')
+	`
+
+	tag, err := db.Exec(ctx, query, escrowID)
+	if err != nil {
+		return err
+	}
+
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("escrow settlement cannot be claimed: %s", escrowID)
+	}
+
+	return nil
+}
+func (r *EscrowRepository) StartProtection(ctx context.Context, db Querier, escrowID string, startedAt time.Time) error {
+	query := `
+		UPDATE escrows
+		SET protection_started_at = $2,
+			updated_at = NOW()
+		WHERE escrow_id = $1
+		  AND status = 'SHIPPED'
+		  AND protection_started_at IS NULL
+	`
+
+	result, err := db.Exec(ctx, query, escrowID, startedAt)
+	if err != nil {
+		return err
+	}
+
+	if result.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+
+	return nil
+}
+func (r *EscrowRepository) ListEscrows(ctx context.Context) ([]*model.Escrow, error) {
+	query := `
+		SELECT
+			escrow_id,
+			auction_id,
+			match_id,
+			bid_id,
+			buyer_id,
+			seller_id,
+			amount,
+			status,
+			created_at,
+			updated_at,
+			protection_started_at
+		FROM escrows
+		ORDER BY created_at DESC
+	`
+
+	rows, err := r.db.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	escrows := make([]*model.Escrow, 0)
+
+	for rows.Next() {
+		escrow := &model.Escrow{}
+
+		err := rows.Scan(
+			&escrow.EscrowID,
+			&escrow.AuctionID,
+			&escrow.MatchID,
+			&escrow.BidID,
+			&escrow.BuyerID,
+			&escrow.SellerID,
+			&escrow.Amount,
+			&escrow.Status,
+			&escrow.CreatedAt,
+			&escrow.UpdatedAt,
+			&escrow.ProtectionStartedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		escrows = append(escrows, escrow)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return escrows, nil
+}
+func (r *EscrowRepository) ListEscrowsReadyForSettlement(
+    ctx context.Context,
+    protectionPeriod time.Duration,
+) ([]*model.Escrow, error) {
+    query := `
+        SELECT
+            escrow_id,
+            auction_id,
+            match_id,
+            bid_id,
+            buyer_id,
+            seller_id,
+            amount,
+            status,
+            created_at,
+            updated_at,
+            protection_started_at
+        FROM escrows
+        WHERE status = 'SETTLEMENT_PENDING'
+          AND protection_started_at IS NOT NULL
+          AND protection_started_at + $1::interval <= NOW()
+        ORDER BY protection_started_at ASC
+    `
+
+    rows, err := r.db.Query(ctx, query, protectionPeriod.String())
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
+
+    escrows := make([]*model.Escrow, 0)
+
+    for rows.Next() {
+        escrow := &model.Escrow{}
+
+        if err := rows.Scan(
+            &escrow.EscrowID,
+            &escrow.AuctionID,
+            &escrow.MatchID,
+            &escrow.BidID,
+            &escrow.BuyerID,
+            &escrow.SellerID,
+            &escrow.Amount,
+            &escrow.Status,
+            &escrow.CreatedAt,
+            &escrow.UpdatedAt,
+            &escrow.ProtectionStartedAt,
+        ); err != nil {
+            return nil, err
+        }
+
+        escrows = append(escrows, escrow)
+    }
+
+    if err := rows.Err(); err != nil {
+        return nil, err
+    }
+
+    return escrows, nil
 }

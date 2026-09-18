@@ -14,19 +14,29 @@ service EscrowService {
   rpc TransitionStatus(TransitionStatusRequest) returns (TransitionStatusResponse);
 
   rpc RefundEscrow(RefundEscrowRequest) returns (RefundEscrowResponse);
+
+  rpc MarkShipped(MarkShippedRequest) returns (MarkShippedResponse);
+
+  rpc SettleEscrow(SettleEscrowRequest) returns (SettleEscrowResponse);
+
+  rpc StartProtection(StartProtectionRequest) returns (StartProtectionResponse);
+
+  rpc ClaimSettlement(ClaimSettlementRequest) returns (ClaimSettlementResponse);
+  rpc ListEscrows(ListEscrowsRequest) returns (ListEscrowsResponse);
 }
 
 message Escrow {
-  string escrow_id = 1;
-  string auction_id = 2;
-  string match_id = 3;
-  string bid_id = 4;
-  string buyer_id = 5;
-  string seller_id = 6;
-  int64 amount = 7;
-  string status = 8;
-  google.protobuf.Timestamp created_at = 9;
-  google.protobuf.Timestamp updated_at = 10;
+    string escrow_id = 1;
+    string auction_id = 2;
+    string match_id = 3;
+    string bid_id = 4;
+    string buyer_id = 5;
+    string seller_id = 6;
+    int64 amount = 7;
+    string status = 8;
+    google.protobuf.Timestamp created_at = 9;
+    google.protobuf.Timestamp updated_at = 10;
+    google.protobuf.Timestamp protection_started_at = 11;
 }
 
 message CreateEscrowRequest {
@@ -70,4 +80,44 @@ message RefundEscrowRequest {
 message RefundEscrowResponse {
   bool success = 1;
   string error = 2;
+}
+message MarkShippedRequest {
+  string escrow_id = 1;
+}
+
+message MarkShippedResponse {
+  bool success = 1;
+  string error = 2;
+}
+message SettleEscrowRequest {
+  string escrow_id = 1;
+}
+
+message SettleEscrowResponse {
+  bool success = 1;
+  string error = 2;
+}
+message StartProtectionRequest {
+  string escrow_id = 1;
+}
+
+message StartProtectionResponse {
+  bool success = 1;
+  string error = 2;
+  Escrow escrow = 3;
+}
+message ClaimSettlementRequest {
+    string escrow_id = 1;
+}
+
+message ClaimSettlementResponse {
+    bool success = 1;
+    string error = 2;
+}
+message ListEscrowsRequest {}
+
+message ListEscrowsResponse {
+    bool success = 1;
+    string error = 2;
+    repeated Escrow escrows = 3;
 }

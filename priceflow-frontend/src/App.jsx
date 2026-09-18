@@ -14,6 +14,7 @@ import WatchlistPage from "./pages/WatchlistPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import AdminPage from "./pages/AdminPage";
 import SettingsPage from "./pages/SettingsPage";
+import WalletPage from "./pages/WalletPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
 
@@ -46,6 +47,7 @@ function App() {
                   <Route path="/auctions/:id" element={<AuctionDetailPage />} />
                   <Route path="/create-auction" element={<CreateAuctionPage />} />
                   <Route path="/bids" element={<MyBidsPage />} />
+                  <Route path="/wallet" element={<WalletPage />} />
                   <Route path="/matches" element={<MatchesPage />} />
                   <Route path="/watchlist" element={<WatchlistPage />} />
                   {/* <Route path="/analytics" element={<AnalyticsPage />} /> */}

@@ -21,7 +21,7 @@ func main() {
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     "http://localhost:5173",
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
-		AllowMethods:     "GET,POST,DELETE,OPTIONS",
+		AllowMethods:     "GET,POST,PATCH,DELETE,OPTIONS",
 		AllowCredentials: true,
 	}))
 
@@ -49,27 +49,52 @@ func main() {
 	defer bidBookClient.Close()
 
 	walletClient, err := client.NewWalletClient("localhost:50054")
+	if err != nil {
+		log.Fatalf("failed to connect to wallet service: %v", err)
+	}
+	defer walletClient.Close()
+
+	orderClient, err := client.NewOrderClient("localhost:50052")
+	if err != nil {
+		log.Fatalf("failed to connect to order service: %v", err)
+	}
+	defer orderClient.Close()
+
+	disputeClient, err := client.NewDisputeClient("localhost:50052")
+	if err != nil {
+		log.Fatalf("failed to connect to dispute service: %v", err)
+	}
+	defer disputeClient.Close()
+
+
+	escrowClient, err := client.NewEscrowClient("localhost:50055")
 if err != nil {
-	log.Fatalf("failed to connect to wallet service: %v", err)
+	log.Fatalf("failed to connect to escrow service: %v", err)
 }
-defer walletClient.Close()
+defer escrowClient.Close()
 
 	authHandler := handler.NewAuthHandler(authClient)
+
+	orderHandler := handler.NewOrderHandler(orderClient)
 
 	wsManager := priceflowws.NewManager()
 	wsHandler := handler.NewWSHandler(wsManager)
 
-router.SetupRoutes(
-	app,
-	authHandler,
-	authClient,
-	persistenceClient,
-	bidBookClient,
-	walletClient,
-	wsManager,
-	wsHandler,
-	[]byte(jwtSecret),
-)
+	router.SetupRoutes(
+		app,
+		authHandler,
+		authClient,
+		persistenceClient,
+		bidBookClient,
+		walletClient,
+		orderHandler,
+		orderClient,
+		escrowClient,
+		disputeClient,
+		wsManager,
+		wsHandler,
+		[]byte(jwtSecret),
+	)
 
 	log.Println("bid gateway running on :8081")
 

@@ -23,19 +23,20 @@ const (
 )
 
 type Escrow struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	EscrowId      string                 `protobuf:"bytes,1,opt,name=escrow_id,json=escrowId,proto3" json:"escrow_id,omitempty"`
-	AuctionId     string                 `protobuf:"bytes,2,opt,name=auction_id,json=auctionId,proto3" json:"auction_id,omitempty"`
-	MatchId       string                 `protobuf:"bytes,3,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
-	BidId         string                 `protobuf:"bytes,4,opt,name=bid_id,json=bidId,proto3" json:"bid_id,omitempty"`
-	BuyerId       string                 `protobuf:"bytes,5,opt,name=buyer_id,json=buyerId,proto3" json:"buyer_id,omitempty"`
-	SellerId      string                 `protobuf:"bytes,6,opt,name=seller_id,json=sellerId,proto3" json:"seller_id,omitempty"`
-	Amount        int64                  `protobuf:"varint,7,opt,name=amount,proto3" json:"amount,omitempty"`
-	Status        string                 `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	EscrowId            string                 `protobuf:"bytes,1,opt,name=escrow_id,json=escrowId,proto3" json:"escrow_id,omitempty"`
+	AuctionId           string                 `protobuf:"bytes,2,opt,name=auction_id,json=auctionId,proto3" json:"auction_id,omitempty"`
+	MatchId             string                 `protobuf:"bytes,3,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	BidId               string                 `protobuf:"bytes,4,opt,name=bid_id,json=bidId,proto3" json:"bid_id,omitempty"`
+	BuyerId             string                 `protobuf:"bytes,5,opt,name=buyer_id,json=buyerId,proto3" json:"buyer_id,omitempty"`
+	SellerId            string                 `protobuf:"bytes,6,opt,name=seller_id,json=sellerId,proto3" json:"seller_id,omitempty"`
+	Amount              int64                  `protobuf:"varint,7,opt,name=amount,proto3" json:"amount,omitempty"`
+	Status              string                 `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
+	CreatedAt           *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt           *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	ProtectionStartedAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=protection_started_at,json=protectionStartedAt,proto3" json:"protection_started_at,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Escrow) Reset() {
@@ -134,6 +135,13 @@ func (x *Escrow) GetCreatedAt() *timestamppb.Timestamp {
 func (x *Escrow) GetUpdatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *Escrow) GetProtectionStartedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ProtectionStartedAt
 	}
 	return nil
 }
@@ -586,11 +594,499 @@ func (x *RefundEscrowResponse) GetError() string {
 	return ""
 }
 
+type MarkShippedRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EscrowId      string                 `protobuf:"bytes,1,opt,name=escrow_id,json=escrowId,proto3" json:"escrow_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarkShippedRequest) Reset() {
+	*x = MarkShippedRequest{}
+	mi := &file_escrow_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkShippedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkShippedRequest) ProtoMessage() {}
+
+func (x *MarkShippedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkShippedRequest.ProtoReflect.Descriptor instead.
+func (*MarkShippedRequest) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *MarkShippedRequest) GetEscrowId() string {
+	if x != nil {
+		return x.EscrowId
+	}
+	return ""
+}
+
+type MarkShippedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarkShippedResponse) Reset() {
+	*x = MarkShippedResponse{}
+	mi := &file_escrow_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkShippedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkShippedResponse) ProtoMessage() {}
+
+func (x *MarkShippedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkShippedResponse.ProtoReflect.Descriptor instead.
+func (*MarkShippedResponse) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *MarkShippedResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *MarkShippedResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type SettleEscrowRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EscrowId      string                 `protobuf:"bytes,1,opt,name=escrow_id,json=escrowId,proto3" json:"escrow_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettleEscrowRequest) Reset() {
+	*x = SettleEscrowRequest{}
+	mi := &file_escrow_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettleEscrowRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettleEscrowRequest) ProtoMessage() {}
+
+func (x *SettleEscrowRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettleEscrowRequest.ProtoReflect.Descriptor instead.
+func (*SettleEscrowRequest) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *SettleEscrowRequest) GetEscrowId() string {
+	if x != nil {
+		return x.EscrowId
+	}
+	return ""
+}
+
+type SettleEscrowResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettleEscrowResponse) Reset() {
+	*x = SettleEscrowResponse{}
+	mi := &file_escrow_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettleEscrowResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettleEscrowResponse) ProtoMessage() {}
+
+func (x *SettleEscrowResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettleEscrowResponse.ProtoReflect.Descriptor instead.
+func (*SettleEscrowResponse) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *SettleEscrowResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *SettleEscrowResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type StartProtectionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EscrowId      string                 `protobuf:"bytes,1,opt,name=escrow_id,json=escrowId,proto3" json:"escrow_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartProtectionRequest) Reset() {
+	*x = StartProtectionRequest{}
+	mi := &file_escrow_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartProtectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartProtectionRequest) ProtoMessage() {}
+
+func (x *StartProtectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartProtectionRequest.ProtoReflect.Descriptor instead.
+func (*StartProtectionRequest) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *StartProtectionRequest) GetEscrowId() string {
+	if x != nil {
+		return x.EscrowId
+	}
+	return ""
+}
+
+type StartProtectionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	Escrow        *Escrow                `protobuf:"bytes,3,opt,name=escrow,proto3" json:"escrow,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartProtectionResponse) Reset() {
+	*x = StartProtectionResponse{}
+	mi := &file_escrow_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartProtectionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartProtectionResponse) ProtoMessage() {}
+
+func (x *StartProtectionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartProtectionResponse.ProtoReflect.Descriptor instead.
+func (*StartProtectionResponse) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *StartProtectionResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *StartProtectionResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *StartProtectionResponse) GetEscrow() *Escrow {
+	if x != nil {
+		return x.Escrow
+	}
+	return nil
+}
+
+type ClaimSettlementRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EscrowId      string                 `protobuf:"bytes,1,opt,name=escrow_id,json=escrowId,proto3" json:"escrow_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClaimSettlementRequest) Reset() {
+	*x = ClaimSettlementRequest{}
+	mi := &file_escrow_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaimSettlementRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaimSettlementRequest) ProtoMessage() {}
+
+func (x *ClaimSettlementRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaimSettlementRequest.ProtoReflect.Descriptor instead.
+func (*ClaimSettlementRequest) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ClaimSettlementRequest) GetEscrowId() string {
+	if x != nil {
+		return x.EscrowId
+	}
+	return ""
+}
+
+type ClaimSettlementResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClaimSettlementResponse) Reset() {
+	*x = ClaimSettlementResponse{}
+	mi := &file_escrow_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaimSettlementResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaimSettlementResponse) ProtoMessage() {}
+
+func (x *ClaimSettlementResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaimSettlementResponse.ProtoReflect.Descriptor instead.
+func (*ClaimSettlementResponse) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ClaimSettlementResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *ClaimSettlementResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type ListEscrowsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEscrowsRequest) Reset() {
+	*x = ListEscrowsRequest{}
+	mi := &file_escrow_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEscrowsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEscrowsRequest) ProtoMessage() {}
+
+func (x *ListEscrowsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEscrowsRequest.ProtoReflect.Descriptor instead.
+func (*ListEscrowsRequest) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{17}
+}
+
+type ListEscrowsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	Escrows       []*Escrow              `protobuf:"bytes,3,rep,name=escrows,proto3" json:"escrows,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEscrowsResponse) Reset() {
+	*x = ListEscrowsResponse{}
+	mi := &file_escrow_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEscrowsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEscrowsResponse) ProtoMessage() {}
+
+func (x *ListEscrowsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEscrowsResponse.ProtoReflect.Descriptor instead.
+func (*ListEscrowsResponse) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListEscrowsResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *ListEscrowsResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *ListEscrowsResponse) GetEscrows() []*Escrow {
+	if x != nil {
+		return x.Escrows
+	}
+	return nil
+}
+
 var File_escrow_proto protoreflect.FileDescriptor
 
 const file_escrow_proto_rawDesc = "" +
 	"\n" +
-	"\fescrow.proto\x12\x06escrow\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd4\x02\n" +
+	"\fescrow.proto\x12\x06escrow\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa4\x03\n" +
 	"\x06Escrow\x12\x1b\n" +
 	"\tescrow_id\x18\x01 \x01(\tR\bescrowId\x12\x1d\n" +
 	"\n" +
@@ -605,7 +1101,8 @@ const file_escrow_proto_rawDesc = "" +
 	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
 	"updated_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xb6\x01\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12N\n" +
+	"\x15protection_started_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\x13protectionStartedAt\"\xb6\x01\n" +
 	"\x13CreateEscrowRequest\x12\x1d\n" +
 	"\n" +
 	"auction_id\x18\x01 \x01(\tR\tauctionId\x12\x19\n" +
@@ -636,12 +1133,43 @@ const file_escrow_proto_rawDesc = "" +
 	"\tescrow_id\x18\x01 \x01(\tR\bescrowId\"F\n" +
 	"\x14RefundEscrowResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error2\xd4\x02\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"1\n" +
+	"\x12MarkShippedRequest\x12\x1b\n" +
+	"\tescrow_id\x18\x01 \x01(\tR\bescrowId\"E\n" +
+	"\x13MarkShippedResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"2\n" +
+	"\x13SettleEscrowRequest\x12\x1b\n" +
+	"\tescrow_id\x18\x01 \x01(\tR\bescrowId\"F\n" +
+	"\x14SettleEscrowResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"5\n" +
+	"\x16StartProtectionRequest\x12\x1b\n" +
+	"\tescrow_id\x18\x01 \x01(\tR\bescrowId\"q\n" +
+	"\x17StartProtectionResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\x12&\n" +
+	"\x06escrow\x18\x03 \x01(\v2\x0e.escrow.EscrowR\x06escrow\"5\n" +
+	"\x16ClaimSettlementRequest\x12\x1b\n" +
+	"\tescrow_id\x18\x01 \x01(\tR\bescrowId\"I\n" +
+	"\x17ClaimSettlementResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"\x14\n" +
+	"\x12ListEscrowsRequest\"o\n" +
+	"\x13ListEscrowsResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\x12(\n" +
+	"\aescrows\x18\x03 \x03(\v2\x0e.escrow.EscrowR\aescrows2\xd7\x05\n" +
 	"\rEscrowService\x12I\n" +
 	"\fCreateEscrow\x12\x1b.escrow.CreateEscrowRequest\x1a\x1c.escrow.CreateEscrowResponse\x12V\n" +
 	"\x14GetEscrowByAuctionID\x12#.escrow.GetEscrowByAuctionIDRequest\x1a\x19.escrow.GetEscrowResponse\x12U\n" +
 	"\x10TransitionStatus\x12\x1f.escrow.TransitionStatusRequest\x1a .escrow.TransitionStatusResponse\x12I\n" +
-	"\fRefundEscrow\x12\x1b.escrow.RefundEscrowRequest\x1a\x1c.escrow.RefundEscrowResponseB1Z/github.com/ahmedmahsook/priceflow/proto/gen;genb\x06proto3"
+	"\fRefundEscrow\x12\x1b.escrow.RefundEscrowRequest\x1a\x1c.escrow.RefundEscrowResponse\x12F\n" +
+	"\vMarkShipped\x12\x1a.escrow.MarkShippedRequest\x1a\x1b.escrow.MarkShippedResponse\x12I\n" +
+	"\fSettleEscrow\x12\x1b.escrow.SettleEscrowRequest\x1a\x1c.escrow.SettleEscrowResponse\x12R\n" +
+	"\x0fStartProtection\x12\x1e.escrow.StartProtectionRequest\x1a\x1f.escrow.StartProtectionResponse\x12R\n" +
+	"\x0fClaimSettlement\x12\x1e.escrow.ClaimSettlementRequest\x1a\x1f.escrow.ClaimSettlementResponse\x12F\n" +
+	"\vListEscrows\x12\x1a.escrow.ListEscrowsRequest\x1a\x1b.escrow.ListEscrowsResponseB1Z/github.com/ahmedmahsook/priceflow/proto/gen;genb\x06proto3"
 
 var (
 	file_escrow_proto_rawDescOnce sync.Once
@@ -655,7 +1183,7 @@ func file_escrow_proto_rawDescGZIP() []byte {
 	return file_escrow_proto_rawDescData
 }
 
-var file_escrow_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_escrow_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_escrow_proto_goTypes = []any{
 	(*Escrow)(nil),                      // 0: escrow.Escrow
 	(*CreateEscrowRequest)(nil),         // 1: escrow.CreateEscrowRequest
@@ -666,26 +1194,49 @@ var file_escrow_proto_goTypes = []any{
 	(*TransitionStatusResponse)(nil),    // 6: escrow.TransitionStatusResponse
 	(*RefundEscrowRequest)(nil),         // 7: escrow.RefundEscrowRequest
 	(*RefundEscrowResponse)(nil),        // 8: escrow.RefundEscrowResponse
-	(*timestamppb.Timestamp)(nil),       // 9: google.protobuf.Timestamp
+	(*MarkShippedRequest)(nil),          // 9: escrow.MarkShippedRequest
+	(*MarkShippedResponse)(nil),         // 10: escrow.MarkShippedResponse
+	(*SettleEscrowRequest)(nil),         // 11: escrow.SettleEscrowRequest
+	(*SettleEscrowResponse)(nil),        // 12: escrow.SettleEscrowResponse
+	(*StartProtectionRequest)(nil),      // 13: escrow.StartProtectionRequest
+	(*StartProtectionResponse)(nil),     // 14: escrow.StartProtectionResponse
+	(*ClaimSettlementRequest)(nil),      // 15: escrow.ClaimSettlementRequest
+	(*ClaimSettlementResponse)(nil),     // 16: escrow.ClaimSettlementResponse
+	(*ListEscrowsRequest)(nil),          // 17: escrow.ListEscrowsRequest
+	(*ListEscrowsResponse)(nil),         // 18: escrow.ListEscrowsResponse
+	(*timestamppb.Timestamp)(nil),       // 19: google.protobuf.Timestamp
 }
 var file_escrow_proto_depIdxs = []int32{
-	9, // 0: escrow.Escrow.created_at:type_name -> google.protobuf.Timestamp
-	9, // 1: escrow.Escrow.updated_at:type_name -> google.protobuf.Timestamp
-	0, // 2: escrow.CreateEscrowResponse.escrow:type_name -> escrow.Escrow
-	0, // 3: escrow.GetEscrowResponse.escrow:type_name -> escrow.Escrow
-	1, // 4: escrow.EscrowService.CreateEscrow:input_type -> escrow.CreateEscrowRequest
-	3, // 5: escrow.EscrowService.GetEscrowByAuctionID:input_type -> escrow.GetEscrowByAuctionIDRequest
-	5, // 6: escrow.EscrowService.TransitionStatus:input_type -> escrow.TransitionStatusRequest
-	7, // 7: escrow.EscrowService.RefundEscrow:input_type -> escrow.RefundEscrowRequest
-	2, // 8: escrow.EscrowService.CreateEscrow:output_type -> escrow.CreateEscrowResponse
-	4, // 9: escrow.EscrowService.GetEscrowByAuctionID:output_type -> escrow.GetEscrowResponse
-	6, // 10: escrow.EscrowService.TransitionStatus:output_type -> escrow.TransitionStatusResponse
-	8, // 11: escrow.EscrowService.RefundEscrow:output_type -> escrow.RefundEscrowResponse
-	8, // [8:12] is the sub-list for method output_type
-	4, // [4:8] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	19, // 0: escrow.Escrow.created_at:type_name -> google.protobuf.Timestamp
+	19, // 1: escrow.Escrow.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 2: escrow.Escrow.protection_started_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: escrow.CreateEscrowResponse.escrow:type_name -> escrow.Escrow
+	0,  // 4: escrow.GetEscrowResponse.escrow:type_name -> escrow.Escrow
+	0,  // 5: escrow.StartProtectionResponse.escrow:type_name -> escrow.Escrow
+	0,  // 6: escrow.ListEscrowsResponse.escrows:type_name -> escrow.Escrow
+	1,  // 7: escrow.EscrowService.CreateEscrow:input_type -> escrow.CreateEscrowRequest
+	3,  // 8: escrow.EscrowService.GetEscrowByAuctionID:input_type -> escrow.GetEscrowByAuctionIDRequest
+	5,  // 9: escrow.EscrowService.TransitionStatus:input_type -> escrow.TransitionStatusRequest
+	7,  // 10: escrow.EscrowService.RefundEscrow:input_type -> escrow.RefundEscrowRequest
+	9,  // 11: escrow.EscrowService.MarkShipped:input_type -> escrow.MarkShippedRequest
+	11, // 12: escrow.EscrowService.SettleEscrow:input_type -> escrow.SettleEscrowRequest
+	13, // 13: escrow.EscrowService.StartProtection:input_type -> escrow.StartProtectionRequest
+	15, // 14: escrow.EscrowService.ClaimSettlement:input_type -> escrow.ClaimSettlementRequest
+	17, // 15: escrow.EscrowService.ListEscrows:input_type -> escrow.ListEscrowsRequest
+	2,  // 16: escrow.EscrowService.CreateEscrow:output_type -> escrow.CreateEscrowResponse
+	4,  // 17: escrow.EscrowService.GetEscrowByAuctionID:output_type -> escrow.GetEscrowResponse
+	6,  // 18: escrow.EscrowService.TransitionStatus:output_type -> escrow.TransitionStatusResponse
+	8,  // 19: escrow.EscrowService.RefundEscrow:output_type -> escrow.RefundEscrowResponse
+	10, // 20: escrow.EscrowService.MarkShipped:output_type -> escrow.MarkShippedResponse
+	12, // 21: escrow.EscrowService.SettleEscrow:output_type -> escrow.SettleEscrowResponse
+	14, // 22: escrow.EscrowService.StartProtection:output_type -> escrow.StartProtectionResponse
+	16, // 23: escrow.EscrowService.ClaimSettlement:output_type -> escrow.ClaimSettlementResponse
+	18, // 24: escrow.EscrowService.ListEscrows:output_type -> escrow.ListEscrowsResponse
+	16, // [16:25] is the sub-list for method output_type
+	7,  // [7:16] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_escrow_proto_init() }
@@ -699,7 +1250,7 @@ func file_escrow_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_escrow_proto_rawDesc), len(file_escrow_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

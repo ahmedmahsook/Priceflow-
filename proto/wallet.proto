@@ -20,6 +20,8 @@ service WalletService {
   rpc GetActiveHolds(GetActiveHoldsRequest) returns (GetActiveHoldsResponse);
 
   rpc GetTransactions(GetTransactionsRequest) returns (GetTransactionsResponse);
+
+  rpc GetPlatformWallet(GetPlatformWalletRequest) returns (GetWalletResponse);
 }
 
 message Wallet {
@@ -113,3 +115,5 @@ message WalletTransaction {
 message GetTransactionsResponse {
   repeated WalletTransaction transactions = 1;
 }
+
+message GetPlatformWalletRequest {}

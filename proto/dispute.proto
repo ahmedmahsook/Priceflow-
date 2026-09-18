@@ -1,0 +1,95 @@
+syntax = "proto3";
+
+package dispute;
+
+option go_package = "github.com/ahmedmahsook/priceflow/proto/gen;gen";
+
+import "google/protobuf/timestamp.proto";
+
+service DisputeService {
+    rpc CreateDispute(CreateDisputeRequest) returns (CreateDisputeResponse);
+
+    rpc GetDispute(GetDisputeRequest) returns (GetDisputeResponse);
+
+    rpc GetDisputeByOrderID(GetDisputeByOrderIDRequest) returns (GetDisputeResponse);
+
+    rpc UpdateDisputeStatus(UpdateDisputeStatusRequest) returns (UpdateDisputeStatusResponse);
+
+    rpc ResolveDispute(ResolveDisputeRequest) returns (ResolveDisputeResponse);
+
+    rpc ListDisputes(ListDisputesRequest) returns (ListDisputesResponse);
+}
+
+message CreateDisputeRequest {
+    string order_id = 1;
+    string buyer_id = 2;
+    string reason = 3;
+    string description = 4;
+}
+
+message CreateDisputeResponse {
+    bool success = 1;
+    string error = 2;
+    Dispute dispute = 3;
+}
+
+message GetDisputeRequest {
+    string dispute_id = 1;
+}
+
+message GetDisputeByOrderIDRequest {
+    string order_id = 1;
+}
+
+message GetDisputeResponse {
+    bool success = 1;
+    string error = 2;
+    Dispute dispute = 3;
+}
+
+message UpdateDisputeStatusRequest {
+    string dispute_id = 1;
+    string status = 2;
+}
+
+message UpdateDisputeStatusResponse {
+    bool success = 1;
+    string error = 2;
+    Dispute dispute = 3;
+}
+
+message ResolveDisputeRequest {
+    string dispute_id = 1;
+    string status = 2;
+    string resolution = 3;
+    string resolved_by = 4;
+}
+
+message ResolveDisputeResponse {
+    bool success = 1;
+    string error = 2;
+    Dispute dispute = 3;
+}
+
+message Dispute {
+    string dispute_id = 1;
+    string order_id = 2;
+    string auction_id = 3;
+    string buyer_id = 4;
+    string seller_id = 5;
+    string reason = 6;
+    string description = 7;
+    string status = 8;
+    string resolution = 9;
+    string resolved_by = 10;
+    google.protobuf.Timestamp resolved_at = 11;
+    google.protobuf.Timestamp created_at = 12;
+    google.protobuf.Timestamp updated_at = 13;
+}
+message ListDisputesRequest {}
+
+message ListDisputesResponse {
+    bool success = 1;
+    string error = 2;
+    repeated Dispute disputes = 3;
+}

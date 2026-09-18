@@ -5,6 +5,8 @@ import (
 	"log"
 	"net"
 	"os"
+	"strconv"
+	"time"
 
 	"github.com/joho/godotenv"
 	"google.golang.org/grpc"
@@ -30,9 +32,49 @@ func main() {
 		walletAddr = "localhost:50054"
 	}
 
+	platformWalletID := os.Getenv("PLATFORM_WALLET_ID")
+	if platformWalletID == "" {
+		log.Fatal("PLATFORM_WALLET_ID not set")
+	}
+
+	platformFeePercentStr := os.Getenv("PLATFORM_FEE_PERCENT")
+	if platformFeePercentStr == "" {
+		platformFeePercentStr = "2"
+	}
+
+	platformFeePercent, err := strconv.ParseInt(
+		platformFeePercentStr,
+		10,
+		64,
+	)
+	if err != nil || platformFeePercent < 0 {
+		log.Fatalf(
+			"invalid PLATFORM_FEE_PERCENT: %v",
+			err,
+		)
+	}
+
+	protectionPeriodStr := os.Getenv("ESCROW_PROTECTION_PERIOD")
+	if protectionPeriodStr == "" {
+		protectionPeriodStr = "168h"
+	}
+
+	protectionPeriod, err := time.ParseDuration(
+		protectionPeriodStr,
+	)
+	if err != nil {
+		log.Fatalf(
+			"invalid ESCROW_PROTECTION_PERIOD: %v",
+			err,
+		)
+	}
+
 	ctx := context.Background()
 
-	pool, err := database.NewPool(ctx, databaseURL)
+	pool, err := database.NewPool(
+		ctx,
+		databaseURL,
+	)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -40,35 +82,72 @@ func main() {
 
 	walletConn, err := grpc.NewClient(
 		walletAddr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithTransportCredentials(
+			insecure.NewCredentials(),
+		),
 	)
 	if err != nil {
-		log.Fatalf("failed to connect to wallet service: %v", err)
+		log.Fatalf(
+			"failed to connect to wallet service: %v",
+			err,
+		)
 	}
 	defer walletConn.Close()
 
-	walletClient := pb.NewWalletServiceClient(walletConn)
+	walletClient := pb.NewWalletServiceClient(
+		walletConn,
+	)
 
-	escrowRepo := repository.NewEscrowRepository(pool)
+	escrowRepo := repository.NewEscrowRepository(
+		pool,
+	)
 
 	escrowService := service.NewEscrowService(
 		escrowRepo,
 		pool,
 		walletClient,
+		protectionPeriod,
+		platformFeePercent,
+		platformWalletID,
 	)
 
-	escrowServer := server.NewEscrowServer(escrowService)
+	go func() {
+		ticker := time.NewTicker(10 * time.Second)
+		defer ticker.Stop()
 
-	listener, err := net.Listen("tcp", ":50055")
+		for {
+			select {
+			case <-ticker.C:
+				escrowService.ProcessExpiredSettlements(ctx)
+
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+
+	escrowServer := server.NewEscrowServer(
+		escrowService,
+	)
+
+	listener, err := net.Listen(
+		"tcp",
+		":50055",
+	)
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	grpcServer := grpc.NewServer()
 
-	pb.RegisterEscrowServiceServer(grpcServer, escrowServer)
+	pb.RegisterEscrowServiceServer(
+		grpcServer,
+		escrowServer,
+	)
 
-	log.Println("escrow service running on :50055")
+	log.Println(
+		"escrow service running on :50055",
+	)
 
 	if err := grpcServer.Serve(listener); err != nil {
 		log.Fatal(err)

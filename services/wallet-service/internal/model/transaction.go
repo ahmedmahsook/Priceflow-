@@ -18,5 +18,6 @@ type WalletTransaction struct {
 	Type        TransactionType
 	Amount      int64
 	ReferenceID string
+	SequenceID  int64
 	CreatedAt   time.Time
 }

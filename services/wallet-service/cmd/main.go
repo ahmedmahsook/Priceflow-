@@ -23,6 +23,10 @@ func main() {
 	if databaseURL == "" {
 		log.Fatal("WALLET_DATABASE_URL not set")
 	}
+	platformWalletID := os.Getenv("PLATFORM_WALLET_ID")
+if platformWalletID == "" {
+	log.Fatal("PLATFORM_WALLET_ID not set")
+}
 
 	ctx := context.Background()
 
@@ -35,7 +39,12 @@ func main() {
 	walletRepo := repository.NewWalletRepository(pool)
 	transactionRepo := repository.NewTransactionRepository(pool)
 
-	walletService := service.NewWalletService(walletRepo, transactionRepo, pool)
+	walletService := service.NewWalletService(
+	walletRepo,
+	transactionRepo,
+	pool,
+	platformWalletID,
+)
 	walletServer := server.NewWalletServer(walletService)
 
 	listener, err := net.Listen("tcp", ":50054")

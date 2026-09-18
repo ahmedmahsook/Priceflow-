@@ -6,6 +6,7 @@ import (
 	"github.com/ahmedmahsook/priceflow/services/bid-gateway/internal/middleware"
 	priceflowws "github.com/ahmedmahsook/priceflow/services/bid-gateway/internal/websocket"
 	"github.com/gofiber/fiber/v2"
+	"os"
 )
 
 func SetupRoutes(
@@ -15,6 +16,10 @@ func SetupRoutes(
 	persistenceClient *client.PersistenceClient,
 	bidBookClient *client.BidBookClient,
 	walletClient *client.WalletClient,
+	orderHandler *handler.OrderHandler,
+	orderClient *client.OrderClient,
+	escrowClient *client.EscrowClient,
+	disputeClient *client.DisputeClient,
 	wsManager *priceflowws.Manager,
 	wsHandler *handler.WSHandler,
 	jwtSecret []byte,
@@ -70,16 +75,17 @@ func SetupRoutes(
 		walletHandler.GetWallet,
 	)
 
-		app.Get(
-	"/wallet/holds",
-	middleware.JWT(jwtSecret),
-	walletHandler.GetActiveHolds,
-)
-app.Get(
-	"/wallet/transactions",
-	middleware.JWT(jwtSecret),
-	walletHandler.GetTransactions,
-)
+	app.Get(
+		"/wallet/holds",
+		middleware.JWT(jwtSecret),
+		walletHandler.GetActiveHolds,
+	)
+
+	app.Get(
+		"/wallet/transactions",
+		middleware.JWT(jwtSecret),
+		walletHandler.GetTransactions,
+	)
 
 	app.Post(
 		"/auctions/:id/bids",
@@ -115,7 +121,56 @@ app.Get(
 		matchHandler.GetMatch,
 	)
 
-	adminHandler := handler.NewAdminHandler(authClient, persistenceClient)
+	// Orders
+	app.Get(
+		"/orders/:id",
+		middleware.JWT(jwtSecret),
+		orderHandler.GetOrder,
+	)
+
+	app.Get(
+		"/auctions/:id/order",
+		middleware.JWT(jwtSecret),
+		orderHandler.GetOrderByAuctionID,
+	)
+
+	app.Patch(
+		"/orders/:id/ship",
+		middleware.JWT(jwtSecret),
+		orderHandler.MarkShipped,
+	)
+
+	app.Patch(
+		"/orders/:id/deliver",
+		middleware.JWT(jwtSecret),
+		orderHandler.MarkDelivered,
+	)
+
+	app.Post(
+		"/orders/:id/confirm",
+		middleware.JWT(jwtSecret),
+		orderHandler.ConfirmReceipt,
+	)
+
+	// Buyer dispute creation
+	disputeHandler := handler.NewDisputeHandler(disputeClient)
+
+	app.Post(
+		"/orders/:id/dispute",
+		middleware.JWT(jwtSecret),
+		disputeHandler.CreateDispute,
+	)
+
+	// Admin
+adminHandler := handler.NewAdminHandler(
+	authClient,
+	persistenceClient,
+	walletClient,
+	orderClient,
+	escrowClient,
+	disputeClient,
+	os.Getenv("PLATFORM_WALLET_ID"),
+)
 
 	app.Get(
 		"/admin/users",
@@ -138,10 +193,70 @@ app.Get(
 		adminHandler.CancelAuction,
 	)
 
+	// Admin dispute management
+	app.Get(
+		"/admin/disputes/:id",
+		middleware.JWT(jwtSecret),
+		middleware.Admin(),
+		adminHandler.GetDispute,
+	)
+
+	app.Get(
+		"/admin/orders/:id/dispute",
+		middleware.JWT(jwtSecret),
+		middleware.Admin(),
+		adminHandler.GetDisputeByOrderID,
+	)
+
+	app.Patch(
+		"/admin/disputes/:id/status",
+		middleware.JWT(jwtSecret),
+		middleware.Admin(),
+		adminHandler.UpdateDisputeStatus,
+	)
+
+	app.Post(
+		"/admin/disputes/:id/resolve",
+		middleware.JWT(jwtSecret),
+		middleware.Admin(),
+		adminHandler.ResolveDispute,
+	)
+
+	// WebSocket
 	app.Get(
 		"/ws/auctions/:id",
 		middleware.JWT(jwtSecret),
 		handler.UpgradeCheck,
 		wsHandler.HandleConnection(),
 	)
+	app.Get(
+	"/admin/wallet",
+	middleware.JWT(jwtSecret),
+	middleware.Admin(),
+	adminHandler.GetPlatformWallet,
+)
+app.Get(
+	"/admin/wallet/transactions",
+	middleware.JWT(jwtSecret),
+	middleware.Admin(),
+	adminHandler.GetPlatformWalletTransactions,
+)
+app.Get(
+	"/admin/escrows",
+	middleware.JWT(jwtSecret),
+	middleware.Admin(),
+	adminHandler.ListEscrows,
+)
+app.Get(
+	"/admin/disputes",
+	middleware.JWT(jwtSecret),
+	middleware.Admin(),
+	adminHandler.ListDisputes,
+)
+app.Get(
+    "/admin/orders",
+    middleware.JWT(jwtSecret),
+    middleware.Admin(),
+    adminHandler.ListOrders,
+)
 }

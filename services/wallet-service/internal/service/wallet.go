@@ -16,19 +16,19 @@ import (
 )
 
 type WalletService struct {
-	repo            *repository.WalletRepository
-	transactionRepo *repository.TransactionRepository
-	pool            *pgxpool.Pool
+	repo             *repository.WalletRepository
+	transactionRepo  *repository.TransactionRepository
+	pool             *pgxpool.Pool
+	platformWalletID string
 }
-
-func NewWalletService(repo *repository.WalletRepository, transactionRepo *repository.TransactionRepository, pool *pgxpool.Pool) *WalletService {
+func NewWalletService(repo *repository.WalletRepository, transactionRepo *repository.TransactionRepository, pool *pgxpool.Pool, platformWalletID string) *WalletService {
 	return &WalletService{
-		repo:            repo,
-		transactionRepo: transactionRepo,
-		pool:            pool,
+		repo:             repo,
+		transactionRepo:  transactionRepo,
+		pool:             pool,
+		platformWalletID: platformWalletID,
 	}
 }
-
 func (s *WalletService) GetWallet(ctx context.Context, userID string) (*model.Wallet, error) {
 	return s.repo.GetWallet(ctx, userID)
 }
@@ -263,4 +263,11 @@ func (s *WalletService) GetTransactions(ctx context.Context, userID string, limi
 		limit,
 		offset,
 	)
+}
+func (s *WalletService) GetPlatformWallet(ctx context.Context) (*model.Wallet, error) {
+	if s.platformWalletID == "" {
+		return nil, fmt.Errorf("platform wallet id is not configured")
+	}
+
+	return s.repo.GetWallet(ctx, s.platformWalletID)
 }

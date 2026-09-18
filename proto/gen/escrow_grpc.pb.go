@@ -23,6 +23,11 @@ const (
 	EscrowService_GetEscrowByAuctionID_FullMethodName = "/escrow.EscrowService/GetEscrowByAuctionID"
 	EscrowService_TransitionStatus_FullMethodName     = "/escrow.EscrowService/TransitionStatus"
 	EscrowService_RefundEscrow_FullMethodName         = "/escrow.EscrowService/RefundEscrow"
+	EscrowService_MarkShipped_FullMethodName          = "/escrow.EscrowService/MarkShipped"
+	EscrowService_SettleEscrow_FullMethodName         = "/escrow.EscrowService/SettleEscrow"
+	EscrowService_StartProtection_FullMethodName      = "/escrow.EscrowService/StartProtection"
+	EscrowService_ClaimSettlement_FullMethodName      = "/escrow.EscrowService/ClaimSettlement"
+	EscrowService_ListEscrows_FullMethodName          = "/escrow.EscrowService/ListEscrows"
 )
 
 // EscrowServiceClient is the client API for EscrowService service.
@@ -33,6 +38,11 @@ type EscrowServiceClient interface {
 	GetEscrowByAuctionID(ctx context.Context, in *GetEscrowByAuctionIDRequest, opts ...grpc.CallOption) (*GetEscrowResponse, error)
 	TransitionStatus(ctx context.Context, in *TransitionStatusRequest, opts ...grpc.CallOption) (*TransitionStatusResponse, error)
 	RefundEscrow(ctx context.Context, in *RefundEscrowRequest, opts ...grpc.CallOption) (*RefundEscrowResponse, error)
+	MarkShipped(ctx context.Context, in *MarkShippedRequest, opts ...grpc.CallOption) (*MarkShippedResponse, error)
+	SettleEscrow(ctx context.Context, in *SettleEscrowRequest, opts ...grpc.CallOption) (*SettleEscrowResponse, error)
+	StartProtection(ctx context.Context, in *StartProtectionRequest, opts ...grpc.CallOption) (*StartProtectionResponse, error)
+	ClaimSettlement(ctx context.Context, in *ClaimSettlementRequest, opts ...grpc.CallOption) (*ClaimSettlementResponse, error)
+	ListEscrows(ctx context.Context, in *ListEscrowsRequest, opts ...grpc.CallOption) (*ListEscrowsResponse, error)
 }
 
 type escrowServiceClient struct {
@@ -83,6 +93,56 @@ func (c *escrowServiceClient) RefundEscrow(ctx context.Context, in *RefundEscrow
 	return out, nil
 }
 
+func (c *escrowServiceClient) MarkShipped(ctx context.Context, in *MarkShippedRequest, opts ...grpc.CallOption) (*MarkShippedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MarkShippedResponse)
+	err := c.cc.Invoke(ctx, EscrowService_MarkShipped_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *escrowServiceClient) SettleEscrow(ctx context.Context, in *SettleEscrowRequest, opts ...grpc.CallOption) (*SettleEscrowResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SettleEscrowResponse)
+	err := c.cc.Invoke(ctx, EscrowService_SettleEscrow_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *escrowServiceClient) StartProtection(ctx context.Context, in *StartProtectionRequest, opts ...grpc.CallOption) (*StartProtectionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StartProtectionResponse)
+	err := c.cc.Invoke(ctx, EscrowService_StartProtection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *escrowServiceClient) ClaimSettlement(ctx context.Context, in *ClaimSettlementRequest, opts ...grpc.CallOption) (*ClaimSettlementResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ClaimSettlementResponse)
+	err := c.cc.Invoke(ctx, EscrowService_ClaimSettlement_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *escrowServiceClient) ListEscrows(ctx context.Context, in *ListEscrowsRequest, opts ...grpc.CallOption) (*ListEscrowsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListEscrowsResponse)
+	err := c.cc.Invoke(ctx, EscrowService_ListEscrows_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // EscrowServiceServer is the server API for EscrowService service.
 // All implementations must embed UnimplementedEscrowServiceServer
 // for forward compatibility.
@@ -91,6 +151,11 @@ type EscrowServiceServer interface {
 	GetEscrowByAuctionID(context.Context, *GetEscrowByAuctionIDRequest) (*GetEscrowResponse, error)
 	TransitionStatus(context.Context, *TransitionStatusRequest) (*TransitionStatusResponse, error)
 	RefundEscrow(context.Context, *RefundEscrowRequest) (*RefundEscrowResponse, error)
+	MarkShipped(context.Context, *MarkShippedRequest) (*MarkShippedResponse, error)
+	SettleEscrow(context.Context, *SettleEscrowRequest) (*SettleEscrowResponse, error)
+	StartProtection(context.Context, *StartProtectionRequest) (*StartProtectionResponse, error)
+	ClaimSettlement(context.Context, *ClaimSettlementRequest) (*ClaimSettlementResponse, error)
+	ListEscrows(context.Context, *ListEscrowsRequest) (*ListEscrowsResponse, error)
 	mustEmbedUnimplementedEscrowServiceServer()
 }
 
@@ -112,6 +177,21 @@ func (UnimplementedEscrowServiceServer) TransitionStatus(context.Context, *Trans
 }
 func (UnimplementedEscrowServiceServer) RefundEscrow(context.Context, *RefundEscrowRequest) (*RefundEscrowResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RefundEscrow not implemented")
+}
+func (UnimplementedEscrowServiceServer) MarkShipped(context.Context, *MarkShippedRequest) (*MarkShippedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MarkShipped not implemented")
+}
+func (UnimplementedEscrowServiceServer) SettleEscrow(context.Context, *SettleEscrowRequest) (*SettleEscrowResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SettleEscrow not implemented")
+}
+func (UnimplementedEscrowServiceServer) StartProtection(context.Context, *StartProtectionRequest) (*StartProtectionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StartProtection not implemented")
+}
+func (UnimplementedEscrowServiceServer) ClaimSettlement(context.Context, *ClaimSettlementRequest) (*ClaimSettlementResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ClaimSettlement not implemented")
+}
+func (UnimplementedEscrowServiceServer) ListEscrows(context.Context, *ListEscrowsRequest) (*ListEscrowsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListEscrows not implemented")
 }
 func (UnimplementedEscrowServiceServer) mustEmbedUnimplementedEscrowServiceServer() {}
 func (UnimplementedEscrowServiceServer) testEmbeddedByValue()                       {}
@@ -206,6 +286,96 @@ func _EscrowService_RefundEscrow_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _EscrowService_MarkShipped_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MarkShippedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EscrowServiceServer).MarkShipped(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EscrowService_MarkShipped_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EscrowServiceServer).MarkShipped(ctx, req.(*MarkShippedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _EscrowService_SettleEscrow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SettleEscrowRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EscrowServiceServer).SettleEscrow(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EscrowService_SettleEscrow_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EscrowServiceServer).SettleEscrow(ctx, req.(*SettleEscrowRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _EscrowService_StartProtection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartProtectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EscrowServiceServer).StartProtection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EscrowService_StartProtection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EscrowServiceServer).StartProtection(ctx, req.(*StartProtectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _EscrowService_ClaimSettlement_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClaimSettlementRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EscrowServiceServer).ClaimSettlement(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EscrowService_ClaimSettlement_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EscrowServiceServer).ClaimSettlement(ctx, req.(*ClaimSettlementRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _EscrowService_ListEscrows_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListEscrowsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EscrowServiceServer).ListEscrows(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EscrowService_ListEscrows_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EscrowServiceServer).ListEscrows(ctx, req.(*ListEscrowsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // EscrowService_ServiceDesc is the grpc.ServiceDesc for EscrowService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -228,6 +398,26 @@ var EscrowService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RefundEscrow",
 			Handler:    _EscrowService_RefundEscrow_Handler,
+		},
+		{
+			MethodName: "MarkShipped",
+			Handler:    _EscrowService_MarkShipped_Handler,
+		},
+		{
+			MethodName: "SettleEscrow",
+			Handler:    _EscrowService_SettleEscrow_Handler,
+		},
+		{
+			MethodName: "StartProtection",
+			Handler:    _EscrowService_StartProtection_Handler,
+		},
+		{
+			MethodName: "ClaimSettlement",
+			Handler:    _EscrowService_ClaimSettlement_Handler,
+		},
+		{
+			MethodName: "ListEscrows",
+			Handler:    _EscrowService_ListEscrows_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

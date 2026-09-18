@@ -1,10 +1,12 @@
-.PHONY: proto db-up db-down migrate-up migrate-auth-up migrate-escrow-up psql run-persistence run-bidbook run-matching run-auth run-gateway test start dev
+.PHONY: proto db-up db-down migrate-up migrate-auth-up migrate-wallet-up migrate-escrow-up psql run-persistence run-bidbook run-matching run-auth run-wallet run-escrow run-gateway test start dev
 
 proto:
 	protoc --proto_path=proto \
 		--go_out=proto/gen --go_opt=paths=source_relative \
 		--go-grpc_out=proto/gen --go-grpc_opt=paths=source_relative \
-		proto/common.proto proto/bidbook.proto proto/persistence.proto proto/matching.proto proto/auth.proto proto/wallet.proto proto/escrow.proto
+		proto/common.proto proto/bidbook.proto proto/persistence.proto proto/matching.proto proto/auth.proto proto/wallet.proto proto/escrow.proto proto/order.proto proto/dispute.proto
+
+
 db-up:
 	docker-compose up -d
 
@@ -18,6 +20,10 @@ migrate-up:
 migrate-auth-up:
 	docker run --rm -v "$(CURDIR)/services/auth-service/migrations:/migrations" migrate/migrate \
 		-path=/migrations -database "postgres://priceflow:priceflow@host.docker.internal:5433/priceflow_auth?sslmode=disable" up
+
+migrate-wallet-up:
+	docker run --rm -v "$(CURDIR)/services/wallet-service/migrations:/migrations" migrate/migrate \
+		-path=/migrations -database "postgres://priceflow:priceflow@host.docker.internal:5433/priceflow_wallet?sslmode=disable" up
 
 migrate-escrow-up:
 	docker run --rm -v "$(CURDIR)/services/escrow-service/migrations:/migrations" migrate/migrate \
@@ -35,18 +41,26 @@ run-bidbook:
 run-matching:
 	go run ./services/matching-service/cmd
 
-test:
-	go test ./...
-
 run-auth:
 	go run ./services/auth-service/cmd
 
+run-wallet:
+	go run ./services/wallet-service/cmd
+
+run-escrow:
+	go run ./services/escrow-service/cmd
+
 run-gateway:
 	go run ./services/bid-gateway/cmd
+
+test:
+	go test ./...
 
 dev:
 	start cmd /k "go run ./services/persistence-service/cmd"
 	start cmd /k "go run ./services/bid-book-engine/cmd"
 	start cmd /k "go run ./services/matching-service/cmd"
 	start cmd /k "go run ./services/auth-service/cmd"
+	start cmd /k "go run ./services/wallet-service/cmd"
+	start cmd /k "go run ./services/escrow-service/cmd"
 	start cmd /k "go run ./services/bid-gateway/cmd"

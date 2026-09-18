@@ -199,3 +199,18 @@ func (s *WalletServer) GetTransactions(ctx context.Context, req *pb.GetTransacti
 
 	return resp, nil
 }
+func (s *WalletServer) GetPlatformWallet(ctx context.Context, req *pb.GetPlatformWalletRequest) (*pb.GetWalletResponse, error) {
+	wallet, err := s.walletService.GetPlatformWallet(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.GetWalletResponse{
+		Wallet: &pb.Wallet{
+			UserId:           wallet.UserID,
+			AvailableBalance: wallet.AvailableBalance,
+			HeldBalance:      wallet.HeldBalance,
+			CreatedAt:        timestamppb.New(wallet.CreatedAt),
+		},
+	}, nil
+}

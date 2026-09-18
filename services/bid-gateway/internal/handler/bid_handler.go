@@ -249,9 +249,9 @@ func (h *BidHandler) CancelBid(c *fiber.Ctx) error {
 	resp, err := h.bidBookClient.CancelBid(
 		c.Context(),
 		&pb.CancelBidRequest{
-			BidId:     bidID,
-			BidderId:  bidderID,
-			ItemId:    auctionID,
+			BidId:    bidID,
+			BidderId: bidderID,
+			ItemId:   auctionID,
 		},
 	)
 	if err != nil {
@@ -272,6 +272,7 @@ func (h *BidHandler) CancelBid(c *fiber.Ctx) error {
 		})
 	}
 
+	// Release the cancelled bidder's wallet hold.
 	_, err = h.walletClient.Release(
 		c.Context(),
 		&pb.ReleaseRequest{
@@ -290,6 +291,45 @@ func (h *BidHandler) CancelBid(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "bid cancelled but failed to release wallet hold",
 		})
+	}
+
+	// Check who is now the highest active bidder.
+	topResp, err := h.bidBookClient.GetTopBid(
+		c.Context(),
+		&pb.GetTopBidRequest{
+			ItemId: auctionID,
+		},
+	)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "bid cancelled but failed to get new top bid",
+		})
+	}
+
+	// If another bid became the top bid, hold that bidder's money again.
+	if topResp.HasBids && topResp.TopBid != nil {
+		_, err = h.walletClient.Hold(
+			c.Context(),
+			&pb.HoldRequest{
+				UserId: topResp.TopBid.BidderId,
+				Amount: topResp.TopBid.Price,
+				ReferenceId: fmt.Sprintf(
+					"bid:%s:rehhold",
+					topResp.TopBid.BidId,
+				),
+			},
+		)
+		if err != nil {
+			log.Printf(
+				"CRITICAL: failed to re-hold wallet funds for new top bid %s: %v",
+				topResp.TopBid.BidId,
+				err,
+			)
+
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"error": "bid cancelled but failed to re-hold new top bidder",
+			})
+		}
 	}
 
 	// Existing WebSocket broadcast remains here.

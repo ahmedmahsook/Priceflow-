@@ -14,14 +14,16 @@ import (
 type Matcher struct {
 	bidBookClient pb.BidBookEngineClient
 	persistClient pb.PersistenceServiceClient
+	orderClient   pb.OrderServiceClient
 	escrowClient  pb.EscrowServiceClient
 	walletClient  pb.WalletServiceClient
 }
 
-func NewMatcher(bidBookClient pb.BidBookEngineClient, persistClient pb.PersistenceServiceClient, escrowClient pb.EscrowServiceClient, walletClient pb.WalletServiceClient) *Matcher {
+func NewMatcher(bidBookClient pb.BidBookEngineClient, persistClient pb.PersistenceServiceClient, escrowClient pb.EscrowServiceClient, walletClient pb.WalletServiceClient, orderClient pb.OrderServiceClient) *Matcher {
 	return &Matcher{
 		bidBookClient: bidBookClient,
 		persistClient: persistClient,
+		orderClient:   orderClient,
 		escrowClient:  escrowClient,
 		walletClient:  walletClient,
 	}
@@ -42,7 +44,7 @@ func (m *Matcher) CheckAndCloseAuctions(ctx context.Context) {
 func (m *Matcher) processAuction(ctx context.Context, auction *pb.Auction) {
 	closesAt := auction.ClosesAt.AsTime()
 	if closesAt.After(time.Now()) {
-		return // not closed yet, skip
+		return
 	}
 
 	closeResp, err := m.bidBookClient.CloseAuction(ctx, &pb.CloseAuctionRequest{
@@ -123,9 +125,10 @@ func (m *Matcher) processAuction(ctx context.Context, auction *pb.Auction) {
 		)
 		if err != nil {
 			log.Printf(
-				"failed to release losing bid %s for bidder %s: %v",
+				"failed to release losing bid %s — bidder %s — amount %d: %v",
 				bid.BidId,
 				bid.BidderId,
+				bid.Price,
 				err,
 			)
 			return
@@ -181,6 +184,42 @@ func (m *Matcher) processAuction(ctx context.Context, auction *pb.Auction) {
 		)
 		return
 	}
+
+	// Create the order after escrow has been successfully created.
+	orderResp, err := m.orderClient.CreateOrder(
+		ctx,
+		&pb.CreateOrderRequest{
+			AuctionId: auction.Id,
+			MatchId:   matchID,
+			BuyerId:   topResp.TopBid.BidderId,
+			SellerId:  auction.SellerId,
+			Amount:    topResp.TopBid.Price,
+		},
+	)
+	if err != nil {
+		log.Printf(
+			"failed to create order for auction %s: %v",
+			auction.Id,
+			err,
+		)
+		return
+	}
+
+	if !orderResp.Success {
+		log.Printf(
+			"order creation rejected for auction %s: %s",
+			auction.Id,
+			orderResp.Error,
+		)
+		return
+	}
+
+	log.Printf(
+		"order created for auction %s — order %s — amount %d",
+		auction.Id,
+		orderResp.Order.OrderId,
+		topResp.TopBid.Price,
+	)
 
 	// Mark auction as MATCHED.
 	_, err = m.persistClient.UpdateAuctionStatus(
@@ -297,6 +336,51 @@ func (m *Matcher) recoverAuction(ctx context.Context, auction *pb.Auction) {
 	if bidResp.Bid == nil {
 		log.Printf("winning bid not found for auction %s", auction.Id)
 		return
+	}
+
+	// Release every active losing bid.
+	activeBidsResp, err := m.bidBookClient.ListActiveBids(
+		ctx,
+		&pb.ListActiveBidsRequest{
+			ItemId: auction.Id,
+		},
+	)
+	if err != nil {
+		log.Printf("failed to list active bids for recovered auction %s: %v", auction.Id, err)
+		return
+	}
+
+	for _, activeBid := range activeBidsResp.Bids {
+		if activeBid.BidId == matchResp.Match.WinningBidId {
+			continue
+		}
+
+		_, err := m.walletClient.Release(
+			ctx,
+			&pb.ReleaseRequest{
+				UserId:      activeBid.BidderId,
+				Amount:      activeBid.Price,
+				ReferenceId: fmt.Sprintf(
+					"bid:%s:release",
+					activeBid.BidId,
+				),
+			},
+		)
+		if err != nil {
+			log.Printf(
+				"failed to release recovered losing bid %s for bidder %s",
+				activeBid.BidId,
+				activeBid.BidderId,
+			)
+			return
+		}
+
+		log.Printf(
+			"released recovered losing bid %s — bidder %s — amount %d",
+			activeBid.BidId,
+			activeBid.BidderId,
+			activeBid.Price,
+		)
 	}
 
 	// Check whether escrow already exists.

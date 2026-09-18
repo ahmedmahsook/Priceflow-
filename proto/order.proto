@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package order;
+
+option go_package = "github.com/ahmedmahsook/priceflow/proto/gen";
+
+import "google/protobuf/timestamp.proto";
+
+service OrderService {
+    rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+    rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+    rpc GetOrderByAuctionID(GetOrderByAuctionIDRequest) returns (GetOrderResponse);
+    rpc MarkShipped(OrderMarkShippedRequest) returns (OrderMarkShippedResponse);
+    rpc MarkDelivered(OrderMarkDeliveredRequest) returns (OrderMarkDeliveredResponse);
+    rpc ConfirmReceipt(ConfirmReceiptRequest) returns (ConfirmReceiptResponse);
+    rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+}
+
+message Order {
+    string order_id = 1;
+    string auction_id = 2;
+    string match_id = 3;
+    string buyer_id = 4;
+    string seller_id = 5;
+    int64 amount = 6;
+    string status = 7;
+
+    string shipping_address = 8;
+    string carrier = 9;
+    string tracking_number = 10;
+
+    google.protobuf.Timestamp shipped_at = 11;
+    google.protobuf.Timestamp delivered_at = 12;
+
+    google.protobuf.Timestamp created_at = 13;
+    google.protobuf.Timestamp updated_at = 14;
+}
+
+message CreateOrderRequest {
+    string auction_id = 1;
+    string match_id = 2;
+    string buyer_id = 3;
+    string seller_id = 4;
+    int64 amount = 5;
+}
+
+message CreateOrderResponse {
+    bool success = 1;
+    string error = 2;
+    Order order = 3;
+}
+
+message GetOrderRequest {
+    string order_id = 1;
+}
+
+message GetOrderByAuctionIDRequest {
+    string auction_id = 1;
+}
+
+message GetOrderResponse {
+    bool success = 1;
+    string error = 2;
+    Order order = 3;
+}
+message OrderMarkShippedRequest {
+    string order_id = 1;
+    string carrier = 2;
+    string tracking_number = 3;
+    string seller_id = 4;
+}
+
+message OrderMarkShippedResponse {
+    bool success = 1;
+    string error = 2;
+    Order order = 3;
+}
+message OrderMarkDeliveredRequest {
+    string order_id = 1;
+    string buyer_id = 2;
+}
+message OrderMarkDeliveredResponse {
+    bool success = 1;
+    string error = 2;
+    Order order = 3;
+}
+message ConfirmReceiptRequest {
+    string order_id = 1;
+    string buyer_id = 2;
+}
+
+message ConfirmReceiptResponse {
+    bool success = 1;
+    string error = 2;
+    Order order = 3;
+}
+message ListOrdersRequest {}
+
+message ListOrdersResponse {
+    bool success = 1;
+    string error = 2;
+    repeated Order orders = 3;
+}

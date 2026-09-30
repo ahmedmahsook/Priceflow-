@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 	"log"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -32,7 +32,7 @@ const (
 var allowedTransitions = map[string][]string{
 	StatusHeld:              {StatusShipped, StatusDisputed, StatusRefunded},
 	StatusShipped:           {StatusDisputed, StatusSettlementPending, StatusRefunded},
-	StatusDisputed:          {StatusSettlementPending, StatusRefunded},
+	StatusDisputed:          {StatusSettlementPending, StatusRefundPending},
 	StatusSettlementPending: {StatusSettled},
 }
 
@@ -403,7 +403,7 @@ func (s *EscrowService) SettleEscrow(
 	// 3. Deposit seller amount.
 	// ---------------------------------------------------------
 
-	_, err = s.walletClient.Deposit(ctx, &pb.DepositRequest{
+	_, err = s.walletClient.SellerPayout(ctx, &pb.SellerPayoutRequest{
 		UserId:      current.SellerID,
 		Amount:      sellerAmount,
 		ReferenceId: "escrow:" + current.EscrowID + ":seller_payout",
@@ -416,7 +416,7 @@ func (s *EscrowService) SettleEscrow(
 	// 4. Deposit platform fee.
 	// ---------------------------------------------------------
 
-	_, err = s.walletClient.Deposit(ctx, &pb.DepositRequest{
+	_, err = s.walletClient.PlatformFee(ctx, &pb.PlatformFeeRequest{
 		UserId:      s.platformWalletID,
 		Amount:      platformFee,
 		ReferenceId: "escrow:" + current.EscrowID + ":platform_fee",
@@ -438,48 +438,52 @@ func (s *EscrowService) SettleEscrow(
 }
 
 func (s *EscrowService) ClaimSettlement(
-    ctx context.Context,
-    escrowID string,
+	ctx context.Context,
+	escrowID string,
 ) error {
-    current, err := s.repo.GetEscrowByID(ctx, s.pool, escrowID)
-    if err != nil {
-        return err
-    }
+	current, err := s.repo.GetEscrowByID(ctx, s.pool, escrowID)
+	if err != nil {
+		return err
+	}
 
-    if current.Status != StatusShipped &&
-        current.Status != StatusDisputed {
-        return fmt.Errorf(
-            "escrow cannot be settled from status: %s",
-            current.Status,
-        )
-    }
+	if current.Status != StatusShipped &&
+		current.Status != StatusDisputed {
+		return fmt.Errorf(
+			"escrow cannot be settled from status: %s",
+			current.Status,
+		)
+	}
 
-    return database.WithTransaction(ctx, s.pool, func(dbTx pgx.Tx) error {
-        locked, err := s.repo.GetEscrowByID(
-            ctx,
-            dbTx,
-            escrowID,
-        )
-        if err != nil {
-            return err
-        }
+	return database.WithTransaction(ctx, s.pool, func(dbTx pgx.Tx) error {
+		locked, err := s.repo.GetEscrowByID(
+			ctx,
+			dbTx,
+			escrowID,
+		)
+		if err != nil {
+			return err
+		}
 
-        if locked.Status != StatusShipped &&
-            locked.Status != StatusDisputed {
-            return fmt.Errorf(
-                "escrow cannot be settled from status: %s",
-                locked.Status,
-            )
-        }
+		if locked.Status != StatusShipped &&
+			locked.Status != StatusDisputed {
+			return fmt.Errorf(
+				"escrow cannot be settled from status: %s",
+				locked.Status,
+			)
+		}
 
-        return s.repo.ClaimSettlement(
-            ctx,
-            dbTx,
-            escrowID,
-        )
-    })
+		return s.repo.ClaimSettlement(
+			ctx,
+			dbTx,
+			escrowID,
+		)
+	})
 }
-func (s *EscrowService) StartProtection(ctx context.Context, escrowID string) error {
+
+func (s *EscrowService) StartProtection(
+	ctx context.Context,
+	escrowID string,
+) error {
 	if escrowID == "" {
 		return errors.New("escrow id is required")
 	}
@@ -490,7 +494,10 @@ func (s *EscrowService) StartProtection(ctx context.Context, escrowID string) er
 	}
 
 	if current.Status != StatusShipped {
-		return fmt.Errorf("protection cannot start from status: %s", current.Status)
+		return fmt.Errorf(
+			"protection cannot start from status: %s",
+			current.Status,
+		)
 	}
 
 	if current.ProtectionStartedAt != nil {
@@ -516,34 +523,65 @@ func (s *EscrowService) StartProtection(ctx context.Context, escrowID string) er
 		return s.repo.StartProtection(ctx, dbTx, escrowID, startedAt)
 	})
 }
+
 func (s *EscrowService) ListEscrows(ctx context.Context) ([]*model.Escrow, error) {
 	return s.repo.ListEscrows(ctx)
 }
+
 func (s *EscrowService) ProcessExpiredSettlements(ctx context.Context) {
-    escrows, err := s.repo.ListEscrowsReadyForSettlement(
-        ctx,
-        s.protectionPeriod,
-    )
-    if err != nil {
-        log.Printf("failed to find escrows ready for settlement: %v", err)
-        return
-    }
+	escrows, err := s.repo.ListEscrowsReadyForSettlement(
+		ctx,
+		s.protectionPeriod,
+	)
+	if err != nil {
+		log.Printf("failed to find escrows ready for settlement: %v", err)
+		return
+	}
 
-    for _, escrow := range escrows {
-        if err := s.SettleEscrow(ctx, escrow.EscrowID); err != nil {
-            log.Printf(
-                "failed to settle escrow %s for auction %s: %v",
-                escrow.EscrowID,
-                escrow.AuctionID,
-                err,
-            )
-            continue
-        }
+	for _, escrow := range escrows {
+		if err := s.SettleEscrow(ctx, escrow.EscrowID); err != nil {
+			log.Printf(
+				"failed to settle escrow %s for auction %s: %v",
+				escrow.EscrowID,
+				escrow.AuctionID,
+				err,
+			)
+			continue
+		}
 
-        log.Printf(
-            "escrow %s settled successfully for auction %s",
-            escrow.EscrowID,
-            escrow.AuctionID,
-        )
-    }
+		log.Printf(
+			"escrow %s settled successfully for auction %s",
+			escrow.EscrowID,
+			escrow.AuctionID,
+		)
+	}
+}
+func (s *EscrowService) ProcessPendingRefunds(ctx context.Context) {
+	escrows, err := s.repo.ListEscrowsPendingRefund(ctx)
+	if err != nil {
+		log.Printf("failed to list pending refunds: %v", err)
+		return
+	}
+
+	for _, escrow := range escrows {
+		if err := s.RefundEscrow(ctx, escrow.EscrowID); err != nil {
+			log.Printf(
+				"failed to refund escrow %s for auction %s: %v",
+				escrow.EscrowID,
+				escrow.AuctionID,
+				err,
+			)
+			continue
+		}
+
+		log.Printf(
+			"escrow %s refunded successfully for auction %s",
+			escrow.EscrowID,
+			escrow.AuctionID,
+		)
+	}
+}
+
+func (s *EscrowService) GetSettledAmount(ctx context.Context) (int64, error) {
+	return s.repo.GetSettledAmount(ctx)
 }

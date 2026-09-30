@@ -2,8 +2,9 @@ syntax = "proto3";
 
 package escrow;
 
-option go_package = "github.com/ahmedmahsook/priceflow/proto/gen;gen";
+option go_package = "github.com/ahmedmahsook/priceflow/proto/gen";
 
+import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
 service EscrowService {
@@ -23,6 +24,7 @@ service EscrowService {
 
   rpc ClaimSettlement(ClaimSettlementRequest) returns (ClaimSettlementResponse);
   rpc ListEscrows(ListEscrowsRequest) returns (ListEscrowsResponse);
+  rpc GetSettledAmount(google.protobuf.Empty)  returns (GetSettledAmountResponse);
 }
 
 message Escrow {
@@ -120,4 +122,8 @@ message ListEscrowsResponse {
     bool success = 1;
     string error = 2;
     repeated Escrow escrows = 3;
+}
+
+message GetSettledAmountResponse {
+  int64 total = 1;
 }

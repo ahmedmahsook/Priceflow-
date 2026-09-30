@@ -44,8 +44,7 @@ func NewAuthService(
 	}
 }
 
-func (s *AuthService) Register(ctx context.Context, email, password string) (*model.User, error) {
-	// Check if email already exists.
+func (s *AuthService) Register(ctx context.Context, email, password, username, name string) (*model.User, error) {
 	_, err := s.repo.GetUserByEmail(ctx, email)
 
 	if err == nil {
@@ -64,6 +63,8 @@ func (s *AuthService) Register(ctx context.Context, email, password string) (*mo
 	user := &model.User{
 		ID:           uuid.NewString(),
 		Email:        email,
+		Username:     username,
+		Name:         name,
 		PasswordHash: hash,
 		IsAdmin:      false,
 		CreatedAt:    time.Now(),

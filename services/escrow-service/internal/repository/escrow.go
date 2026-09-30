@@ -329,3 +329,76 @@ func (r *EscrowRepository) ListEscrowsReadyForSettlement(
 
     return escrows, nil
 }
+func (r *EscrowRepository) GetSettledAmount(ctx context.Context) (int64, error) {
+	query := `
+		SELECT COALESCE(SUM(amount), 0)
+		FROM escrows
+		WHERE status = 'SETTLED'
+	`
+
+	row := r.db.QueryRow(ctx, query)
+
+	var total int64
+
+	if err := row.Scan(&total); err != nil {
+		return 0, err
+	}
+
+	return total, nil
+}
+func (r *EscrowRepository) ListEscrowsPendingRefund(ctx context.Context) ([]*model.Escrow, error) {
+	query := `
+		SELECT
+			escrow_id,
+			auction_id,
+			match_id,
+			bid_id,
+			buyer_id,
+			seller_id,
+			amount,
+			status,
+			created_at,
+			updated_at,
+			protection_started_at
+		FROM escrows
+		WHERE status = 'REFUND_PENDING'
+		ORDER BY updated_at ASC
+	`
+
+	rows, err := r.db.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var escrows []*model.Escrow
+
+	for rows.Next() {
+		escrow := &model.Escrow{}
+
+		err := rows.Scan(
+			&escrow.EscrowID,
+			&escrow.AuctionID,
+			&escrow.MatchID,
+			&escrow.BidID,
+			&escrow.BuyerID,
+			&escrow.SellerID,
+			&escrow.Amount,
+			&escrow.Status,
+			&escrow.CreatedAt,
+			&escrow.UpdatedAt,
+			&escrow.ProtectionStartedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		escrows = append(escrows, escrow)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return escrows, nil
+}

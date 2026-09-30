@@ -1,29 +1,39 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
-import { getAuction, getTopBid, getAuctionResult } from "../api/auctions";
-import StatusBadge from "../components/ui/StatusBadge";
+import { getAuction, getTopBid, getAuctionResult, getAdminAuctionBids } from "../api/auctions";
+import { getOrderByAuction } from "../api/orders";
+import { getWallet } from "../api/wallet";
+import { useNotifications } from "../hooks/useNotifications";
 import useCountdown from "../hooks/useCountdown";
 import useAuctionWebSocket from "../hooks/useAuctionWebSocket";
-import BidForm from "../components/auction/BidForm";
-import {
-  ClockIcon,
-  CalendarIcon,
-  ShieldCheckIcon,
-} from "../components/ui/icons";
-import { formatDate, formatCurrency, shortId } from "../utils/formatters";
+import { useAuth } from "../context/AuthContext";
+import { AlertCircleIcon } from "../components/ui/icons";
+import { formatCurrency } from "../utils/formatters";
+
+import AuctionHeader from "../components/auction/AuctionHeader";
+import AuctionImageGallery from "../components/auction/AuctionImageGallery";
+import AuctionOverview from "../components/auction/AuctionOverview";
+import BiddingPanel from "../components/auction/BiddingPanel";
+import WalletReserve from "../components/auction/WalletReserve";
+import BidActivityTable from "../components/auction/BidActivityTable";
+import ProtectionInfo from "../components/auction/ProtectionInfo";
 
 export default function AuctionDetailPage() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const { fetchUnreadCount } = useNotifications();
 
   const [auction, setAuction] = useState(null);
   const [topBid, setTopBid] = useState(null);
+  const [bids, setBids] = useState([]);
   const [result, setResult] = useState(null);
+  const [order, setOrder] = useState(null);
+  const [wallet, setWallet] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [imgError, setImgError] = useState(false);
   const [outbidMessage, setOutbidMessage] = useState(null);
 
-  async function loadAuctionDetails() {
+  const loadAuctionDetails = useCallback(async () => {
     setLoading(true);
     setError(null);
 
@@ -31,84 +41,157 @@ export default function AuctionDetailPage() {
       const res = await getAuction(id);
       setAuction(res.data);
 
+      let currentTop = null;
       try {
         const topRes = await getTopBid(id);
+        currentTop = topRes.data;
         setTopBid(topRes.data);
       } catch {
         setTopBid(null);
       }
 
-      if (
-        res.data?.status === "CLOSED" ||
-        res.data?.status === "MATCHED"
-      ) {
+      // Try loading full bids list (available if admin or fallback to topBid)
+      if (user?.is_admin) {
+        try {
+          const bidsRes = await getAdminAuctionBids(id);
+          if (bidsRes.data?.bids && Array.isArray(bidsRes.data.bids)) {
+            setBids(bidsRes.data.bids);
+          } else if (currentTop) {
+            setBids([currentTop]);
+          } else {
+            setBids([]);
+          }
+        } catch {
+          if (currentTop) {
+            setBids([currentTop]);
+          } else {
+            setBids([]);
+          }
+        }
+      } else {
+        if (currentTop) {
+          setBids([currentTop]);
+        } else {
+          setBids([]);
+        }
+      }
+
+      // Load wallet balance if user is logged in
+      if (user) {
+        try {
+          const walletRes = await getWallet();
+          setWallet(walletRes.data);
+        } catch {
+          setWallet(null);
+        }
+      }
+
+      const status = (res.data?.status || "").toUpperCase();
+      if (status === "CLOSED" || status === "MATCHED") {
         try {
           const resResult = await getAuctionResult(id);
           setResult(resResult.data);
         } catch {
           setResult(null);
         }
+
+        if (status === "MATCHED" && user) {
+          try {
+            const orderRes = await getOrderByAuction(id);
+            if (orderRes?.data && (orderRes.data.order_id || orderRes.data.id)) {
+              setOrder(orderRes.data);
+            } else {
+              setOrder(null);
+            }
+          } catch {
+            setOrder(null);
+          }
+        } else {
+          setOrder(null);
+        }
+      } else {
+        setResult(null);
+        setOrder(null);
       }
     } catch {
       setError("Failed to load auction details. It may not exist.");
     } finally {
       setLoading(false);
     }
-  }
+  }, [id, user]);
 
   useEffect(() => {
     if (id) {
       loadAuctionDetails();
     }
-  }, [id]);
+  }, [id, user, loadAuctionDetails]);
 
-  useEffect(() => {
-    setImgError(false);
-  }, [auction?.image_url]);
+  // WebSocket Realtime Events Handler
+  const handleWsMessage = useCallback(
+    (message) => {
+      switch (message.type) {
+        case "BID_PLACED":
+          const placedBid = {
+            id: message.bid?.id || `bid-${Date.now()}`,
+            bidder_id: message.bid?.bidder_id,
+            bidder_username: message.bid?.bidder_username || message.bid?.username,
+            bidder_name: message.bid?.bidder_name || message.bid?.name,
+            amount: message.bid?.amount,
+            currency: message.bid?.currency || "INR",
+            timestamp: message.bid?.timestamp || new Date().toISOString(),
+          };
+          setTopBid(placedBid);
+          setBids((prev) => [placedBid, ...prev.filter((b) => b.id !== placedBid.id)]);
+          // Clear outbid message if current user placed the new top bid
+          if (String(placedBid.bidder_id) === String(user?.id || user?.user_id)) {
+            setOutbidMessage(null);
+          }
+          break;
 
-  const handleWsMessage = useCallback((message) => {
-    switch (message.type) {
-      case "BID_PLACED":
-        setTopBid({
-          bidder_id: message.bid.bidder_id,
-          amount: message.bid.amount,
-          timestamp: new Date().toISOString(),
-        });
-        break;
+        case "BID_CANCELLED":
+          setTopBid(
+            message.new_top_bid
+              ? {
+                  id: message.new_top_bid.id,
+                  bidder_id: message.new_top_bid.bidder_id,
+                  amount: message.new_top_bid.amount,
+                  timestamp: new Date().toISOString(),
+                }
+              : null
+          );
+          if (message.bid_id) {
+            setBids((prev) => prev.filter((b) => b.id !== message.bid_id));
+          }
+          break;
 
-      case "BID_CANCELLED":
-        setTopBid(
-          message.new_top_bid
-            ? {
-                bidder_id: message.new_top_bid.bidder_id,
-                amount: message.new_top_bid.amount,
-                timestamp: new Date().toISOString(),
-              }
-            : null
-        );
-        break;
+        case "AUCTION_EXTENDED":
+          setAuction((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  closes_at: message.closes_at,
+                }
+              : prev
+          );
+          break;
 
-      case "AUCTION_EXTENDED":
-        setAuction((prev) =>
-          prev
-            ? {
-                ...prev,
-                closes_at: message.closes_at,
-              }
-            : prev
-        );
-        break;
+        case "OUTBID":
+          if (String(message.bid?.bidder_id) === String(user?.id || user?.user_id)) {
+            setOutbidMessage(
+              `You've been outbid on this listing. New highest bid: ${formatCurrency(
+                message.bid?.amount || 0
+              )}.`
+            );
+            fetchUnreadCount();
+          }
+          break;
 
-      case "OUTBID":
-        setOutbidMessage(
-          `You have been outbid. New top bid: ${message.new_top_bid.amount}`
-        );
-        break;
-
-      default:
-        break;
-    }
-  }, []);
+        default:
+          break;
+      }
+    },
+    [user, fetchUnreadCount]
+  );
 
   useAuctionWebSocket(id, handleWsMessage);
 
@@ -122,9 +205,9 @@ export default function AuctionDetailPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[1280px] px-4 py-20 text-center font-body text-[#5D5E61]">
-        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-[#00453D] border-t-transparent"></div>
-        <p className="mt-3 text-xs">Loading auction details…</p>
+      <div className="mx-auto max-w-[1280px] px-4 py-24 text-center font-body text-[#64748B]">
+        <div className="mx-auto h-9 w-9 animate-spin rounded-full border-3 border-[#00453D] border-t-transparent"></div>
+        <p className="mt-4 text-xs font-semibold text-[#0B1C30]">Loading auction details…</p>
       </div>
     );
   }
@@ -132,318 +215,103 @@ export default function AuctionDetailPage() {
   if (error || !auction) {
     return (
       <div className="mx-auto max-w-[1280px] px-4 py-16 font-body">
-        <div className="rounded-lg border border-[#BEC9C5] bg-rose-50 p-8 text-center space-y-4">
-          <p className="text-sm font-bold text-[#BA1A1A]">
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-8 text-center space-y-4 shadow-xs max-w-md mx-auto">
+          <AlertCircleIcon width={36} height={36} className="mx-auto text-rose-600" />
+          <p className="text-sm font-bold text-[#0B1C30]">
             {error || "Auction not found."}
           </p>
-
+          <p className="text-xs text-[#64748B]">
+            The auction listing may have expired or was removed.
+          </p>
           <Link
             to="/auctions"
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#00453D] px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#00453D] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#005F54] transition-colors"
           >
-            Back to Explorer
+            Browse Auctions
           </Link>
         </div>
       </div>
     );
   }
 
-  const showImage = Boolean(auction.image_url) && !imgError;
+  const currentUserId = String(user?.id || user?.user_id || "");
+  const isWinner = Boolean(
+    user &&
+      order &&
+      auction?.status === "MATCHED" &&
+      String(order.buyer_id) === currentUserId
+  );
+
+  const currentTopAmount = topBid?.amount != null ? Number(topBid.amount) : 0;
+  const startingPrice = auction?.starting_price ? Number(auction.starting_price) : 0;
+  const minNextBid =
+    currentTopAmount > 0 ? currentTopAmount + 1 : startingPrice > 0 ? startingPrice : 1;
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 font-body text-xs text-[#6F7976]">
-        <Link to="/auctions" className="hover:text-[#00453D]">
-          Auctions
-        </Link>
+    <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 space-y-7">
+      {/* 1. Header with Breadcrumb, Title, Seller metadata, Badges */}
+      <AuctionHeader
+        auction={auction}
+        countdown={closesCountdown}
+        startsCountdown={startsCountdown}
+      />
 
-        <span>/</span>
+      {/* 2. Main 2-Column Desktop Grid Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        {/* Left Column: Product Image Gallery & Description Overview */}
+        <div className="lg:col-span-7 space-y-6">
+          <AuctionImageGallery
+            imageUrl={auction.image_url}
+            title={auction.title}
+          />
 
-        <span className="font-mono text-[#0B1C30] font-semibold">
-          #{shortId(auction.id, 8)}
-        </span>
-      </nav>
-
-      {/* Main Grid Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column */}
-        <div className="lg:col-span-8 space-y-6">
-
-          {/* Auction Image */}
-          <div className="overflow-hidden rounded-lg border border-[#BEC9C5] bg-[#F8F9FF] shadow-sm">
-            {showImage ? (
-              <img
-                src={auction.image_url}
-                alt={auction.title || "Auction item"}
-                onError={() => setImgError(true)}
-                className="h-[320px] w-full object-cover sm:h-[420px]"
-              />
-            ) : (
-              <div className="flex h-[320px] items-center justify-center bg-gradient-to-br from-[#00453D] via-[#005F54] to-[#0B1C30] sm:h-[420px]">
-                <div className="text-center text-white">
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-white/60">
-                    Auction ID
-                  </span>
-
-                  <div className="mt-1 font-mono text-xl font-bold">
-                    #{shortId(auction.id, 8)}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Header Banner */}
-          <div className="rounded-lg border border-[#BEC9C5] bg-gradient-to-br from-[#00453D] via-[#005F54] to-[#0B1C30] p-8 text-white shadow-md relative overflow-hidden">
-            <div className="relative z-10 space-y-4">
-
-              <div className="flex items-center gap-3">
-                <StatusBadge status={auction.status} />
-
-                <span className="font-mono text-xs text-white/70">
-                  ID: {auction.id}
-                </span>
-              </div>
-
-              {/* Auction Title */}
-              <div>
-                <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                  {auction.title || `Auction #${shortId(auction.id, 8)}`}
-                </h1>
-
-                {auction.description && (
-                  <p className="mt-2 max-w-2xl font-body text-sm leading-relaxed text-white/75">
-                    {auction.description}
-                  </p>
-                )}
-              </div>
-
-              {/* Countdown */}
-              <div className="pt-2 flex flex-wrap items-center gap-4 font-mono text-xs text-[#8CD6C8]">
-                {auction.status === "OPEN" && (
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1 text-[#8CD6C8] font-bold backdrop-blur-md">
-                    <ClockIcon width={14} height={14} />
-
-                    Time Remaining:{" "}
-                    {closesCountdown.isPast
-                      ? "Closing…"
-                      : closesCountdown.label}
-                  </span>
-                )}
-
-                {auction.status === "SCHEDULED" && (
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1 text-amber-300 font-bold backdrop-blur-md">
-                    <CalendarIcon width={14} height={14} />
-
-                    Starts in: {startsCountdown.label}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Auction Result Card */}
-          {(auction.status === "CLOSED" ||
-            auction.status === "MATCHED") && (
-            <div className="rounded-lg border border-[#BEC9C5] bg-[#DCE9FF]/50 p-6 space-y-3">
-              <div className="flex items-center justify-between border-b border-[#E2E2E5] pb-3">
-                <span className="font-heading text-xs font-bold text-[#00453D] uppercase tracking-wider flex items-center gap-2">
-                  <ShieldCheckIcon
-                    width={16}
-                    height={16}
-                    className="text-[#00453D]"
-                  />
-
-                  Auction Settled & Result Finalized
-                </span>
-
-                <StatusBadge status={auction.status} />
-              </div>
-
-              {result ? (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-
-                  {/* Winning Amount */}
-                  <div>
-                    <span className="font-body text-[11px] text-[#6F7976] font-medium block">
-                      Winning Amount
-                    </span>
-
-                    <span className="font-mono text-xl font-bold text-[#00453D]">
-                      {formatCurrency(
-                        result.winning_bid_amount ||
-                          result.price ||
-                          0
-                      )}
-                    </span>
-                  </div>
-
-                  {/* Winning Bidder */}
-                  <div>
-                    <span className="font-body text-[11px] text-[#6F7976] font-medium block">
-                      Winning Bidder
-                    </span>
-
-                    <span className="font-mono text-xs font-semibold text-[#0B1C30]">
-                      {result.winner_id ||
-                        result.buyer_id ||
-                        "—"}
-                    </span>
-                  </div>
-
-                  {/* Matched Time */}
-                  <div>
-                    <span className="font-body text-[11px] text-[#6F7976] font-medium block">
-                      Matched Time
-                    </span>
-
-                    <span className="font-mono text-xs text-[#3F4946]">
-                      {formatDate(result.matched_at)}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <p className="font-body text-xs text-[#3F4946]">
-                  Auction concluded. Final trade match processed by
-                  gateway.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Specifications & Details */}
-          <div className="rounded-lg border border-[#E2E2E5] bg-[#FFFFFF] p-6 shadow-sm space-y-4">
-            <h2 className="font-heading text-base font-bold text-[#0B1C30] border-b border-[#E2E2E5] pb-3">
-              Auction Parameters & Specifications
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono text-xs">
-
-              {/* Starting Price */}
-              <div className="space-y-1 bg-[#F8F9FF] p-3 rounded-md">
-                <span className="font-body text-[11px] text-[#6F7976]">
-                  Starting Price
-                </span>
-
-                <div className="font-bold text-[#00453D] text-lg">
-                  {formatCurrency(auction.starting_price)}
-                </div>
-              </div>
-
-              {/* Seller */}
-              <div className="space-y-1 bg-[#F8F9FF] p-3 rounded-md">
-                <span className="font-body text-[11px] text-[#6F7976]">
-                  Seller User ID
-                </span>
-
-                <div className="font-bold text-[#0B1C30] text-sm truncate">
-                  {auction.seller_id || "—"}
-                </div>
-              </div>
-
-              {/* Status */}
-              <div className="space-y-1 bg-[#F8F9FF] p-3 rounded-md">
-                <span className="font-body text-[11px] text-[#6F7976]">
-                  Auction Status
-                </span>
-
-                <div>
-                  <StatusBadge status={auction.status} />
-                </div>
-              </div>
-
-              {/* Start Date */}
-              <div className="space-y-1 bg-[#F8F9FF] p-3 rounded-md">
-                <span className="font-body text-[11px] text-[#6F7976]">
-                  Bidding Start Date
-                </span>
-
-                <div className="font-semibold text-[#3F4946]">
-                  {formatDate(auction.start_at)}
-                </div>
-              </div>
-
-              {/* Closing Date */}
-              <div className="space-y-1 bg-[#F8F9FF] p-3 rounded-md">
-                <span className="font-body text-[11px] text-[#6F7976]">
-                  Closing Date & Time
-                </span>
-
-                <div className="font-semibold text-[#3F4946]">
-                  {formatDate(auction.closes_at)}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {outbidMessage && (
-            <div className="rounded-md border border-amber-300 bg-amber-50 p-4 font-body text-sm text-amber-800">
-              {outbidMessage}
-            </div>
-          )}
-
-          {/* Top Bid Status */}
-          <div className="rounded-lg border border-[#E2E2E5] bg-[#FFFFFF] p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E2E2E5] pb-3">
-              <h2 className="font-heading text-base font-bold text-[#0B1C30]">
-                Current Top Bid Status
-              </h2>
-
-              <button
-                type="button"
-                onClick={loadAuctionDetails}
-                className="font-body text-xs text-[#005F54] font-semibold hover:underline"
-              >
-                Refresh Data
-              </button>
-            </div>
-
-            {topBid ? (
-              <div className="rounded-md bg-[#EFF4FF] border border-[#8CD6C8] p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-
-                <div className="space-y-1 text-center sm:text-left">
-                  <span className="font-body text-[11px] font-semibold text-[#00453D] uppercase tracking-wider">
-                    Highest Active Bidder
-                  </span>
-
-                  <div className="font-mono text-xs font-bold text-[#0B1C30]">
-                    Bidder #{topBid.bidder_id}
-                  </div>
-
-                  <div className="font-mono text-[10px] text-[#6F7976]">
-                    Placed: {formatDate(topBid.timestamp)}
-                  </div>
-                </div>
-
-                <div className="text-center sm:text-right">
-                  <span className="font-body text-[11px] text-[#6F7976] block">
-                    Top Amount
-                  </span>
-
-                  <span className="font-mono text-2xl font-bold text-[#00453D]">
-                    {formatCurrency(topBid.amount)}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-md bg-[#F8F9FF] p-6 text-center font-body text-xs text-[#6F7976]">
-                No bids recorded for this auction yet. Be the first
-                to place a bid!
-              </div>
-            )}
-          </div>
+          <AuctionOverview auction={auction} />
         </div>
 
-        {/* Right Column */}
-        <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
-          <BidForm
+        {/* Right Column: Bidding Panel & Wallet Reserve */}
+        <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-18">
+          {/* Outbid Alert Banner */}
+          {outbidMessage && (
+            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-900 shadow-xs">
+              <AlertCircleIcon width={18} height={18} className="text-amber-600 mt-0.5 shrink-0" />
+              <div className="space-y-1">
+                <span className="font-bold text-amber-950 block">Outbid Notice</span>
+                <p>{outbidMessage}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Primary Bidding Panel Card */}
+          <BiddingPanel
             auction={auction}
             topBid={topBid}
+            order={order}
+            isWinner={isWinner}
+            result={result}
+            wallet={wallet}
+            countdown={closesCountdown}
+            startsCountdown={startsCountdown}
             onBidSuccess={loadAuctionDetails}
+          />
+
+          {/* Available Wallet Balance Card */}
+          <WalletReserve
+            wallet={wallet}
+            user={user}
+            minNextBid={minNextBid}
           />
         </div>
       </div>
+
+      {/* 3. Bid Activity Section (Wide Table) */}
+      <BidActivityTable
+        bids={bids}
+        startingPrice={startingPrice}
+        isLive={auction?.status === "OPEN"}
+      />
+
+      {/* 4. Protection & Guarantees Section */}
+      <ProtectionInfo />
     </div>
   );
 }

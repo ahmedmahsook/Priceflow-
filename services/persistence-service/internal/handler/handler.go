@@ -171,7 +171,36 @@ func (s *Server) GetBid(
 		},
 	}, nil
 }
+func (s *Server) ListBidsByItemID(
+	ctx context.Context,
+	req *gen.ListBidsByItemIDRequest,
+) (*gen.ListBidsByItemIDResponse, error) {
+	bids, err := s.bidService.ListBidsByItemID(
+		ctx,
+		req.ItemId,
+	)
+	if err != nil {
+		return nil, err
+	}
 
+	pbBids := make([]*gen.Bid, 0, len(bids))
+
+	for _, bid := range bids {
+		pbBids = append(pbBids, &gen.Bid{
+			BidId:       bid.ID,
+			ItemId:      bid.ItemID,
+			BidderId:    bid.BidderID,
+			Price:       bid.Price,
+			Status:      stringToProtoStatus(bid.Status),
+			SequenceNo:  bid.SequenceNo,
+			SubmittedAt: timestamppb.New(bid.SubmittedAt),
+		})
+	}
+
+	return &gen.ListBidsByItemIDResponse{
+		Bids: pbBids,
+	}, nil
+}
 func (s *Server) CreateAuction(
 	ctx context.Context,
 	req *gen.CreateAuctionRequest,

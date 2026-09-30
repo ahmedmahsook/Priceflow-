@@ -22,6 +22,10 @@ service WalletService {
   rpc GetTransactions(GetTransactionsRequest) returns (GetTransactionsResponse);
 
   rpc GetPlatformWallet(GetPlatformWalletRequest) returns (GetWalletResponse);
+
+  rpc SellerPayout(SellerPayoutRequest) returns (SellerPayoutResponse);
+rpc PlatformFee(PlatformFeeRequest) returns (PlatformFeeResponse);
+rpc GetTotalByTransactionType(GetTotalByTransactionTypeRequest)  returns (GetTotalByTransactionTypeResponse);
 }
 
 message Wallet {
@@ -117,3 +121,33 @@ message GetTransactionsResponse {
 }
 
 message GetPlatformWalletRequest {}
+
+message SellerPayoutRequest {
+    string user_id = 1;
+    int64 amount = 2;
+    string reference_id = 3;
+}
+
+message SellerPayoutResponse {
+    bool success = 1;
+    string error = 2;
+}
+
+message PlatformFeeRequest {
+    string user_id = 1;
+    int64 amount = 2;
+    string reference_id = 3;
+}
+
+message PlatformFeeResponse {
+    bool success = 1;
+    string error = 2;
+}
+
+message GetTotalByTransactionTypeRequest {
+  string type = 1;
+}
+
+message GetTotalByTransactionTypeResponse {
+  int64 total = 1;
+}

@@ -1,10 +1,11 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { placeBid, cancelBid } from "../../api/auctions";
 import { useAuth } from "../../hooks/useAuth";
-import { ShieldCheckIcon, AlertCircleIcon } from "../ui/icons";
+import { ShieldCheckIcon, AlertCircleIcon, ArrowRightIcon, TrophyIcon } from "../ui/icons";
 import { formatCurrency } from "../../utils/formatters";
 
-export default function BidForm({ auction, topBid, onBidSuccess }) {
+export default function BidForm({ auction, topBid, order, isWinner, onBidSuccess }) {
   const { user } = useAuth();
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -76,15 +77,17 @@ export default function BidForm({ auction, topBid, onBidSuccess }) {
       {/* Top Header info */}
       <div className="border-b border-[#E2E2E5] pb-4">
         <span className="font-body text-xs font-semibold text-[#6F7976] uppercase tracking-wider">
-          Current Top Bid
+          {isWinner ? "Winning Bid" : "Current Top Bid"}
         </span>
         <div className="flex items-baseline justify-between mt-1">
           <span className="font-mono text-3xl font-bold text-[#0B1C30]">
-            {currentTopAmount > 0
+            {isWinner && order?.amount != null
+              ? formatCurrency(order.amount)
+              : currentTopAmount > 0
               ? formatCurrency(currentTopAmount)
               : "No Bids Yet"}
           </span>
-          {currentTopAmount > 0 && (
+          {!isWinner && currentTopAmount > 0 && isAuctionOpen && (
             <span className="font-mono text-xs text-[#5D5E61]">
               Min Next: <strong className="text-[#0B1C30]">{formatCurrency(minNextBid)}</strong>
             </span>
@@ -107,8 +110,28 @@ export default function BidForm({ auction, topBid, onBidSuccess }) {
         </div>
       )}
 
-      {/* Bidding Form */}
-      {isAuctionOpen ? (
+      {/* Winner Action or Bidding Form or Closed State */}
+      {isWinner && order ? (
+        <div className="space-y-4 font-body">
+          <div className="rounded-xl bg-[#EBF7F5] border border-[#C6E4DF] p-4 text-xs space-y-1.5">
+            <div className="flex items-center gap-1.5 font-bold text-[#00453D] text-sm">
+              <TrophyIcon width={16} height={16} className="text-[#005F54]" />
+              <span>Congratulations!</span>
+            </div>
+            <p className="text-[#3F4946] leading-relaxed">
+              Your account won this auction. Proceed to your order to confirm delivery details.
+            </p>
+          </div>
+
+          <Link
+            to={`/orders/${order.order_id || order.id}`}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00453D] py-3 text-xs font-bold text-white shadow-xs hover:bg-[#005F54] transition-colors"
+          >
+            <span>View Order</span>
+            <ArrowRightIcon width={14} height={14} />
+          </Link>
+        </div>
+      ) : isAuctionOpen ? (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block font-body text-xs font-semibold text-[#0B1C30] mb-1.5">

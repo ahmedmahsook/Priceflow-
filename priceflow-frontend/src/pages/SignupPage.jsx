@@ -6,6 +6,8 @@ import { AlertCircleIcon, ShieldCheckIcon } from "../components/ui/icons";
 export default function SignupPage() {
   const navigate = useNavigate();
 
+  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -19,7 +21,7 @@ export default function SignupPage() {
     setError(null);
     setSuccessMsg(null);
 
-    if (!email || !password) {
+    if (!name.trim() || !username.trim() || !email || !password) {
       setError("Please fill in all required fields.");
       return;
     }
@@ -34,9 +36,16 @@ export default function SignupPage() {
       return;
     }
 
+    const cleanUsername = username.trim().startsWith("@")
+      ? username.trim()
+      : `@${username.trim()}`;
+
     setSubmitting(true);
     try {
-      await signup(email, password);
+      await signup(email, password, {
+        name: name.trim(),
+        username: cleanUsername,
+      });
       setSuccessMsg("Account created successfully! Redirecting to sign in…");
       setTimeout(() => {
         navigate("/login");
@@ -86,6 +95,36 @@ export default function SignupPage() {
         <form onSubmit={handleSubmit} className="space-y-4 font-body">
           <div>
             <label className="block text-xs font-semibold text-[#0B1C30] mb-1">
+              Name
+            </label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ahmed Mahsook"
+              disabled={submitting}
+              className="w-full rounded-md border border-[#BEC9C5] bg-[#F8F9FF] px-3.5 py-2.5 font-body text-xs text-[#0B1C30] focus:border-[#005F54] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#0B1C30] mb-1">
+              Username
+            </label>
+            <input
+              type="text"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="@ahmed"
+              disabled={submitting}
+              className="w-full rounded-md border border-[#BEC9C5] bg-[#F8F9FF] px-3.5 py-2.5 font-body text-xs text-[#0B1C30] focus:border-[#005F54] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#0B1C30] mb-1">
               Email Address
             </label>
             <input
@@ -93,7 +132,7 @@ export default function SignupPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="user@example.com"
+              placeholder="ahmed@example.com"
               disabled={submitting}
               className="w-full rounded-md border border-[#BEC9C5] bg-[#F8F9FF] px-3.5 py-2.5 font-body text-xs text-[#0B1C30] focus:border-[#005F54] focus:bg-white focus:outline-none"
             />
@@ -161,3 +200,4 @@ export default function SignupPage() {
     </div>
   );
 }
+

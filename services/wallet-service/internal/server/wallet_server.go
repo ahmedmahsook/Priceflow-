@@ -214,3 +214,50 @@ func (s *WalletServer) GetPlatformWallet(ctx context.Context, req *pb.GetPlatfor
 		},
 	}, nil
 }
+func (s *WalletServer) SellerPayout(ctx context.Context, req *pb.SellerPayoutRequest) (*pb.SellerPayoutResponse, error) {
+	err := s.walletService.SellerPayout(
+		ctx,
+		req.UserId,
+		req.Amount,
+		req.ReferenceId,
+	)
+	if err != nil {
+		return &pb.SellerPayoutResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	return &pb.SellerPayoutResponse{
+		Success: true,
+	}, nil
+}
+
+func (s *WalletServer) PlatformFee(ctx context.Context, req *pb.PlatformFeeRequest) (*pb.PlatformFeeResponse, error) {
+	err := s.walletService.PlatformFee(
+		ctx,
+		req.UserId,
+		req.Amount,
+		req.ReferenceId,
+	)
+	if err != nil {
+		return &pb.PlatformFeeResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	return &pb.PlatformFeeResponse{
+		Success: true,
+	}, nil
+}
+func (s *WalletServer) GetTotalByTransactionType(ctx context.Context, req *pb.GetTotalByTransactionTypeRequest) (*pb.GetTotalByTransactionTypeResponse, error) {
+	total, err := s.walletService.GetTotalByTransactionType(ctx, req.Type)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.GetTotalByTransactionTypeResponse{
+		Total: total,
+	}, nil
+}

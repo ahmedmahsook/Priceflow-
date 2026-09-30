@@ -1014,6 +1014,318 @@ func (*GetPlatformWalletRequest) Descriptor() ([]byte, []int) {
 	return file_wallet_proto_rawDescGZIP(), []int{17}
 }
 
+type SellerPayoutRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Amount        int64                  `protobuf:"varint,2,opt,name=amount,proto3" json:"amount,omitempty"`
+	ReferenceId   string                 `protobuf:"bytes,3,opt,name=reference_id,json=referenceId,proto3" json:"reference_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SellerPayoutRequest) Reset() {
+	*x = SellerPayoutRequest{}
+	mi := &file_wallet_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SellerPayoutRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SellerPayoutRequest) ProtoMessage() {}
+
+func (x *SellerPayoutRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_wallet_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SellerPayoutRequest.ProtoReflect.Descriptor instead.
+func (*SellerPayoutRequest) Descriptor() ([]byte, []int) {
+	return file_wallet_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *SellerPayoutRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SellerPayoutRequest) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *SellerPayoutRequest) GetReferenceId() string {
+	if x != nil {
+		return x.ReferenceId
+	}
+	return ""
+}
+
+type SellerPayoutResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SellerPayoutResponse) Reset() {
+	*x = SellerPayoutResponse{}
+	mi := &file_wallet_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SellerPayoutResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SellerPayoutResponse) ProtoMessage() {}
+
+func (x *SellerPayoutResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_wallet_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SellerPayoutResponse.ProtoReflect.Descriptor instead.
+func (*SellerPayoutResponse) Descriptor() ([]byte, []int) {
+	return file_wallet_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *SellerPayoutResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *SellerPayoutResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type PlatformFeeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Amount        int64                  `protobuf:"varint,2,opt,name=amount,proto3" json:"amount,omitempty"`
+	ReferenceId   string                 `protobuf:"bytes,3,opt,name=reference_id,json=referenceId,proto3" json:"reference_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformFeeRequest) Reset() {
+	*x = PlatformFeeRequest{}
+	mi := &file_wallet_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformFeeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformFeeRequest) ProtoMessage() {}
+
+func (x *PlatformFeeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_wallet_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformFeeRequest.ProtoReflect.Descriptor instead.
+func (*PlatformFeeRequest) Descriptor() ([]byte, []int) {
+	return file_wallet_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *PlatformFeeRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *PlatformFeeRequest) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *PlatformFeeRequest) GetReferenceId() string {
+	if x != nil {
+		return x.ReferenceId
+	}
+	return ""
+}
+
+type PlatformFeeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformFeeResponse) Reset() {
+	*x = PlatformFeeResponse{}
+	mi := &file_wallet_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformFeeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformFeeResponse) ProtoMessage() {}
+
+func (x *PlatformFeeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_wallet_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformFeeResponse.ProtoReflect.Descriptor instead.
+func (*PlatformFeeResponse) Descriptor() ([]byte, []int) {
+	return file_wallet_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *PlatformFeeResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *PlatformFeeResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type GetTotalByTransactionTypeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Type          string                 `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTotalByTransactionTypeRequest) Reset() {
+	*x = GetTotalByTransactionTypeRequest{}
+	mi := &file_wallet_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTotalByTransactionTypeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTotalByTransactionTypeRequest) ProtoMessage() {}
+
+func (x *GetTotalByTransactionTypeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_wallet_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTotalByTransactionTypeRequest.ProtoReflect.Descriptor instead.
+func (*GetTotalByTransactionTypeRequest) Descriptor() ([]byte, []int) {
+	return file_wallet_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetTotalByTransactionTypeRequest) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+type GetTotalByTransactionTypeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Total         int64                  `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTotalByTransactionTypeResponse) Reset() {
+	*x = GetTotalByTransactionTypeResponse{}
+	mi := &file_wallet_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTotalByTransactionTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTotalByTransactionTypeResponse) ProtoMessage() {}
+
+func (x *GetTotalByTransactionTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_wallet_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTotalByTransactionTypeResponse.ProtoReflect.Descriptor instead.
+func (*GetTotalByTransactionTypeResponse) Descriptor() ([]byte, []int) {
+	return file_wallet_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GetTotalByTransactionTypeResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
 var File_wallet_proto protoreflect.FileDescriptor
 
 const file_wallet_proto_rawDesc = "" +
@@ -1083,7 +1395,25 @@ const file_wallet_proto_rawDesc = "" +
 	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"X\n" +
 	"\x17GetTransactionsResponse\x12=\n" +
 	"\ftransactions\x18\x01 \x03(\v2\x19.wallet.WalletTransactionR\ftransactions\"\x1a\n" +
-	"\x18GetPlatformWalletRequest2\xb4\x04\n" +
+	"\x18GetPlatformWalletRequest\"i\n" +
+	"\x13SellerPayoutRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
+	"\x06amount\x18\x02 \x01(\x03R\x06amount\x12!\n" +
+	"\freference_id\x18\x03 \x01(\tR\vreferenceId\"F\n" +
+	"\x14SellerPayoutResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"h\n" +
+	"\x12PlatformFeeRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
+	"\x06amount\x18\x02 \x01(\x03R\x06amount\x12!\n" +
+	"\freference_id\x18\x03 \x01(\tR\vreferenceId\"E\n" +
+	"\x13PlatformFeeResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"6\n" +
+	" GetTotalByTransactionTypeRequest\x12\x12\n" +
+	"\x04type\x18\x01 \x01(\tR\x04type\"9\n" +
+	"!GetTotalByTransactionTypeResponse\x12\x14\n" +
+	"\x05total\x18\x01 \x01(\x03R\x05total2\xb9\x06\n" +
 	"\rWalletService\x12H\n" +
 	"\x11GetOrCreateWallet\x12\x18.wallet.GetWalletRequest\x1a\x19.wallet.GetWalletResponse\x12:\n" +
 	"\aDeposit\x12\x16.wallet.DepositRequest\x1a\x17.wallet.DepositResponse\x121\n" +
@@ -1092,7 +1422,10 @@ const file_wallet_proto_rawDesc = "" +
 	"\x06Deduct\x12\x15.wallet.DeductRequest\x1a\x16.wallet.DeductResponse\x12O\n" +
 	"\x0eGetActiveHolds\x12\x1d.wallet.GetActiveHoldsRequest\x1a\x1e.wallet.GetActiveHoldsResponse\x12R\n" +
 	"\x0fGetTransactions\x12\x1e.wallet.GetTransactionsRequest\x1a\x1f.wallet.GetTransactionsResponse\x12P\n" +
-	"\x11GetPlatformWallet\x12 .wallet.GetPlatformWalletRequest\x1a\x19.wallet.GetWalletResponseB1Z/github.com/ahmedmahsook/priceflow/proto/gen;genb\x06proto3"
+	"\x11GetPlatformWallet\x12 .wallet.GetPlatformWalletRequest\x1a\x19.wallet.GetWalletResponse\x12I\n" +
+	"\fSellerPayout\x12\x1b.wallet.SellerPayoutRequest\x1a\x1c.wallet.SellerPayoutResponse\x12F\n" +
+	"\vPlatformFee\x12\x1a.wallet.PlatformFeeRequest\x1a\x1b.wallet.PlatformFeeResponse\x12p\n" +
+	"\x19GetTotalByTransactionType\x12(.wallet.GetTotalByTransactionTypeRequest\x1a).wallet.GetTotalByTransactionTypeResponseB1Z/github.com/ahmedmahsook/priceflow/proto/gen;genb\x06proto3"
 
 var (
 	file_wallet_proto_rawDescOnce sync.Once
@@ -1106,34 +1439,40 @@ func file_wallet_proto_rawDescGZIP() []byte {
 	return file_wallet_proto_rawDescData
 }
 
-var file_wallet_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_wallet_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_wallet_proto_goTypes = []any{
-	(*Wallet)(nil),                   // 0: wallet.Wallet
-	(*GetWalletRequest)(nil),         // 1: wallet.GetWalletRequest
-	(*GetWalletResponse)(nil),        // 2: wallet.GetWalletResponse
-	(*DepositRequest)(nil),           // 3: wallet.DepositRequest
-	(*DepositResponse)(nil),          // 4: wallet.DepositResponse
-	(*HoldRequest)(nil),              // 5: wallet.HoldRequest
-	(*HoldResponse)(nil),             // 6: wallet.HoldResponse
-	(*ReleaseRequest)(nil),           // 7: wallet.ReleaseRequest
-	(*ReleaseResponse)(nil),          // 8: wallet.ReleaseResponse
-	(*DeductRequest)(nil),            // 9: wallet.DeductRequest
-	(*DeductResponse)(nil),           // 10: wallet.DeductResponse
-	(*GetActiveHoldsRequest)(nil),    // 11: wallet.GetActiveHoldsRequest
-	(*WalletHold)(nil),               // 12: wallet.WalletHold
-	(*GetActiveHoldsResponse)(nil),   // 13: wallet.GetActiveHoldsResponse
-	(*GetTransactionsRequest)(nil),   // 14: wallet.GetTransactionsRequest
-	(*WalletTransaction)(nil),        // 15: wallet.WalletTransaction
-	(*GetTransactionsResponse)(nil),  // 16: wallet.GetTransactionsResponse
-	(*GetPlatformWalletRequest)(nil), // 17: wallet.GetPlatformWalletRequest
-	(*timestamppb.Timestamp)(nil),    // 18: google.protobuf.Timestamp
+	(*Wallet)(nil),                            // 0: wallet.Wallet
+	(*GetWalletRequest)(nil),                  // 1: wallet.GetWalletRequest
+	(*GetWalletResponse)(nil),                 // 2: wallet.GetWalletResponse
+	(*DepositRequest)(nil),                    // 3: wallet.DepositRequest
+	(*DepositResponse)(nil),                   // 4: wallet.DepositResponse
+	(*HoldRequest)(nil),                       // 5: wallet.HoldRequest
+	(*HoldResponse)(nil),                      // 6: wallet.HoldResponse
+	(*ReleaseRequest)(nil),                    // 7: wallet.ReleaseRequest
+	(*ReleaseResponse)(nil),                   // 8: wallet.ReleaseResponse
+	(*DeductRequest)(nil),                     // 9: wallet.DeductRequest
+	(*DeductResponse)(nil),                    // 10: wallet.DeductResponse
+	(*GetActiveHoldsRequest)(nil),             // 11: wallet.GetActiveHoldsRequest
+	(*WalletHold)(nil),                        // 12: wallet.WalletHold
+	(*GetActiveHoldsResponse)(nil),            // 13: wallet.GetActiveHoldsResponse
+	(*GetTransactionsRequest)(nil),            // 14: wallet.GetTransactionsRequest
+	(*WalletTransaction)(nil),                 // 15: wallet.WalletTransaction
+	(*GetTransactionsResponse)(nil),           // 16: wallet.GetTransactionsResponse
+	(*GetPlatformWalletRequest)(nil),          // 17: wallet.GetPlatformWalletRequest
+	(*SellerPayoutRequest)(nil),               // 18: wallet.SellerPayoutRequest
+	(*SellerPayoutResponse)(nil),              // 19: wallet.SellerPayoutResponse
+	(*PlatformFeeRequest)(nil),                // 20: wallet.PlatformFeeRequest
+	(*PlatformFeeResponse)(nil),               // 21: wallet.PlatformFeeResponse
+	(*GetTotalByTransactionTypeRequest)(nil),  // 22: wallet.GetTotalByTransactionTypeRequest
+	(*GetTotalByTransactionTypeResponse)(nil), // 23: wallet.GetTotalByTransactionTypeResponse
+	(*timestamppb.Timestamp)(nil),             // 24: google.protobuf.Timestamp
 }
 var file_wallet_proto_depIdxs = []int32{
-	18, // 0: wallet.Wallet.created_at:type_name -> google.protobuf.Timestamp
+	24, // 0: wallet.Wallet.created_at:type_name -> google.protobuf.Timestamp
 	0,  // 1: wallet.GetWalletResponse.wallet:type_name -> wallet.Wallet
-	18, // 2: wallet.WalletHold.created_at:type_name -> google.protobuf.Timestamp
+	24, // 2: wallet.WalletHold.created_at:type_name -> google.protobuf.Timestamp
 	12, // 3: wallet.GetActiveHoldsResponse.holds:type_name -> wallet.WalletHold
-	18, // 4: wallet.WalletTransaction.created_at:type_name -> google.protobuf.Timestamp
+	24, // 4: wallet.WalletTransaction.created_at:type_name -> google.protobuf.Timestamp
 	15, // 5: wallet.GetTransactionsResponse.transactions:type_name -> wallet.WalletTransaction
 	1,  // 6: wallet.WalletService.GetOrCreateWallet:input_type -> wallet.GetWalletRequest
 	3,  // 7: wallet.WalletService.Deposit:input_type -> wallet.DepositRequest
@@ -1143,16 +1482,22 @@ var file_wallet_proto_depIdxs = []int32{
 	11, // 11: wallet.WalletService.GetActiveHolds:input_type -> wallet.GetActiveHoldsRequest
 	14, // 12: wallet.WalletService.GetTransactions:input_type -> wallet.GetTransactionsRequest
 	17, // 13: wallet.WalletService.GetPlatformWallet:input_type -> wallet.GetPlatformWalletRequest
-	2,  // 14: wallet.WalletService.GetOrCreateWallet:output_type -> wallet.GetWalletResponse
-	4,  // 15: wallet.WalletService.Deposit:output_type -> wallet.DepositResponse
-	6,  // 16: wallet.WalletService.Hold:output_type -> wallet.HoldResponse
-	8,  // 17: wallet.WalletService.Release:output_type -> wallet.ReleaseResponse
-	10, // 18: wallet.WalletService.Deduct:output_type -> wallet.DeductResponse
-	13, // 19: wallet.WalletService.GetActiveHolds:output_type -> wallet.GetActiveHoldsResponse
-	16, // 20: wallet.WalletService.GetTransactions:output_type -> wallet.GetTransactionsResponse
-	2,  // 21: wallet.WalletService.GetPlatformWallet:output_type -> wallet.GetWalletResponse
-	14, // [14:22] is the sub-list for method output_type
-	6,  // [6:14] is the sub-list for method input_type
+	18, // 14: wallet.WalletService.SellerPayout:input_type -> wallet.SellerPayoutRequest
+	20, // 15: wallet.WalletService.PlatformFee:input_type -> wallet.PlatformFeeRequest
+	22, // 16: wallet.WalletService.GetTotalByTransactionType:input_type -> wallet.GetTotalByTransactionTypeRequest
+	2,  // 17: wallet.WalletService.GetOrCreateWallet:output_type -> wallet.GetWalletResponse
+	4,  // 18: wallet.WalletService.Deposit:output_type -> wallet.DepositResponse
+	6,  // 19: wallet.WalletService.Hold:output_type -> wallet.HoldResponse
+	8,  // 20: wallet.WalletService.Release:output_type -> wallet.ReleaseResponse
+	10, // 21: wallet.WalletService.Deduct:output_type -> wallet.DeductResponse
+	13, // 22: wallet.WalletService.GetActiveHolds:output_type -> wallet.GetActiveHoldsResponse
+	16, // 23: wallet.WalletService.GetTransactions:output_type -> wallet.GetTransactionsResponse
+	2,  // 24: wallet.WalletService.GetPlatformWallet:output_type -> wallet.GetWalletResponse
+	19, // 25: wallet.WalletService.SellerPayout:output_type -> wallet.SellerPayoutResponse
+	21, // 26: wallet.WalletService.PlatformFee:output_type -> wallet.PlatformFeeResponse
+	23, // 27: wallet.WalletService.GetTotalByTransactionType:output_type -> wallet.GetTotalByTransactionTypeResponse
+	17, // [17:28] is the sub-list for method output_type
+	6,  // [6:17] is the sub-list for method input_type
 	6,  // [6:6] is the sub-list for extension type_name
 	6,  // [6:6] is the sub-list for extension extendee
 	0,  // [0:6] is the sub-list for field type_name
@@ -1169,7 +1514,7 @@ func file_wallet_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_wallet_proto_rawDesc), len(file_wallet_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   18,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

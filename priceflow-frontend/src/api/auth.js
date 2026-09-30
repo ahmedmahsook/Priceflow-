@@ -1,7 +1,7 @@
 import client from "./client";
 
-export const signup = (email, password) => {
-  return client.post("/auth/signup", { email, password });
+export const signup = (email, password, extraData = {}) => {
+  return client.post("/auth/signup", { email, password, ...extraData });
 };
 
 export const login = (email, password) => {

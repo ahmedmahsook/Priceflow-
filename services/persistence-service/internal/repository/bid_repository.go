@@ -85,3 +85,43 @@ func (r *BidRepository) GetBid(ctx context.Context, bidID string) (*model.Bid, e
 
 	return bid, nil
 }
+func (r *BidRepository) ListBidsByItemID(ctx context.Context, itemID string) ([]*model.Bid, error) {
+	query := `
+		SELECT bid_id, item_id, bidder_id, price, status, sequence_no, submitted_at
+		FROM bids
+		WHERE item_id = $1
+		ORDER BY submitted_at DESC, sequence_no DESC
+	`
+
+	rows, err := r.db.Query(ctx, query, itemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	bids := make([]*model.Bid, 0)
+
+	for rows.Next() {
+		bid := &model.Bid{}
+
+		if err := rows.Scan(
+			&bid.ID,
+			&bid.ItemID,
+			&bid.BidderID,
+			&bid.Price,
+			&bid.Status,
+			&bid.SequenceNo,
+			&bid.SubmittedAt,
+		); err != nil {
+			return nil, err
+		}
+
+		bids = append(bids, bid)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return bids, nil
+}

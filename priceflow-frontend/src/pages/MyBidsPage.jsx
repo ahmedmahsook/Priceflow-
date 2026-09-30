@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getAuctions, getTopBid } from "../api/auctions";
+import { getOrderByAuction } from "../api/orders";
 import { useAuth } from "../hooks/useAuth";
 import StatusBadge from "../components/ui/StatusBadge";
-import { ArrowRightIcon } from "../components/ui/icons";
+import { ArrowRightIcon, PackageIcon } from "../components/ui/icons";
 import { formatDate, formatCurrency, shortId } from "../utils/formatters";
 
-function BidThumbnail({ src, title, id }) {
+function BidThumbnail({ src, title }) {
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -25,7 +26,7 @@ function BidThumbnail({ src, title, id }) {
           className="h-full w-full object-cover"
         />
       ) : (
-        <span>#{shortId(id, 3)}</span>
+        <PackageIcon width={16} height={16} className="text-white/80" />
       )}
     </div>
   );
@@ -51,10 +52,23 @@ export default function MyBidsPage() {
           try {
             const topRes = await getTopBid(auction.id);
             if (topRes.data && user && topRes.data.bidder_id === user.id) {
+              let order = null;
+              const status = (auction.status || "").toUpperCase();
+              if (status === "CLOSED" || status === "MATCHED") {
+                try {
+                  const orderRes = await getOrderByAuction(auction.id);
+                  if (orderRes?.data?.order_id) {
+                    order = orderRes.data;
+                  }
+                } catch {
+                  // Order not created yet or 404
+                }
+              }
+
               userBids.push({
                 auction,
                 topBid: topRes.data,
-                isWinning: auction.status === "OPEN",
+                order,
               });
             }
           } catch {
@@ -77,8 +91,9 @@ export default function MyBidsPage() {
   }, [user]);
 
   const filteredBids = bidsList.filter((item) => {
-    if (activeTab === "WINNING") return item.auction.status === "OPEN";
-    if (activeTab === "WON") return item.auction.status === "CLOSED" || item.auction.status === "MATCHED";
+    const status = (item.auction.status || "").toUpperCase();
+    if (activeTab === "WINNING") return status === "OPEN";
+    if (activeTab === "WON") return status === "CLOSED" || status === "MATCHED";
     return true;
   });
 
@@ -163,40 +178,64 @@ export default function MyBidsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E2E5] font-mono">
-              {filteredBids.map(({ auction, topBid }) => (
-                <tr key={auction.id} className="hover:bg-[#EFF4FF] transition-colors">
-                  <td className="px-4 py-4 font-bold text-[#0B1C30]">
-                    <div className="flex items-center gap-2.5">
-                      <BidThumbnail src={auction.image_url} title={auction.title} id={auction.id} />
-                      <div>
-                        <div className="font-body font-bold text-[#0B1C30]">
-                          {auction.title || `Auction #${shortId(auction.id, 8)}`}
-                        </div>
-                        <div className="font-mono text-[10px] text-[#6F7976]">
-                          #{shortId(auction.id, 8)}
+              {filteredBids.map(({ auction, topBid, order }) => {
+                const isClosedOrMatched =
+                  auction.status === "CLOSED" || auction.status === "MATCHED";
+
+                return (
+                  <tr key={auction.id} className="hover:bg-[#EFF4FF] transition-colors">
+                    <td className="px-4 py-4 font-bold text-[#0B1C30]">
+                      <div className="flex items-center gap-2.5">
+                        <BidThumbnail src={auction.image_url} title={auction.title} />
+                        <div>
+                          <div className="font-body font-bold text-[#0B1C30]">
+                            {auction.title || "Marketplace Auction"}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-4 font-bold text-[#00453D]">
-                    {formatCurrency(topBid.amount)}
-                  </td>
-                  <td className="px-4 py-4 font-body text-[#3F4946]">
-                    {formatDate(auction.closes_at)}
-                  </td>
-                  <td className="px-4 py-4 font-body">
-                    <StatusBadge status={auction.status} />
-                  </td>
-                  <td className="px-4 py-4 text-right font-body">
-                    <Link
-                      to={`/auctions/${auction.id}`}
-                      className="inline-flex items-center gap-1 rounded-md bg-[#00453D] px-3 py-1.5 text-xs font-semibold text-white"
-                    >
-                      View <ArrowRightIcon width={12} height={12} />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-4 py-4 font-bold text-[#00453D]">
+                      {formatCurrency(topBid.amount)}
+                    </td>
+                    <td className="px-4 py-4 font-body text-[#3F4946]">
+                      {formatDate(auction.closes_at)}
+                    </td>
+                    <td className="px-4 py-4 font-body">
+                      <div className="flex flex-col gap-1 items-start">
+                        <StatusBadge status={auction.status} />
+                        {order && (
+                          <span className="font-mono text-[10px] font-semibold text-[#00453D] bg-[#EFF4FF] border border-[#BEC9C5] px-1.5 py-0.5 rounded">
+                            Order: {order.status}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 text-right font-body">
+                      {isClosedOrMatched ? (
+                        order?.order_id ? (
+                          <Link
+                            to={`/orders/${order.order_id}`}
+                            className="inline-flex items-center gap-1 rounded-md bg-[#00453D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#005F54] transition-colors"
+                          >
+                            View Order <ArrowRightIcon width={12} height={12} />
+                          </Link>
+                        ) : (
+                          <span className="inline-flex items-center rounded-md bg-[#F8F9FF] border border-[#E2E2E5] px-2.5 py-1 text-xs font-semibold text-[#6F7976]">
+                            Order Processing
+                          </span>
+                        )
+                      ) : (
+                        <Link
+                          to={`/auctions/${auction.id}`}
+                          className="inline-flex items-center gap-1 rounded-md bg-[#00453D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#005F54] transition-colors"
+                        >
+                          View <ArrowRightIcon width={12} height={12} />
+                        </Link>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

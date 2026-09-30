@@ -4,12 +4,14 @@ import "time"
 
 type OrderStatus string
 
+
 const (
 	OrderStatusConfirmed OrderStatus = "CONFIRMED"
 	OrderStatusShipped   OrderStatus = "SHIPPED"
 	OrderStatusDelivered OrderStatus = "DELIVERED"
 	OrderStatusCompleted OrderStatus = "COMPLETED"
 	OrderStatusCancelled OrderStatus = "CANCELLED"
+	OrderStatusRefunded  OrderStatus = "REFUNDED"
 )
 
 type Order struct {

@@ -42,6 +42,7 @@ func main() {
 
 	userRepo := repository.NewUserRepository(pool)
 	refreshTokenRepo := repository.NewRefreshTokenRepository(pool)
+	rbacRepo := repository.NewRBACRepository(pool)
 
 	authService := service.NewAuthService(
 		userRepo,
@@ -50,8 +51,11 @@ func main() {
 		[]byte(jwtSecret),
 	)
 
+	rbacService := service.NewRBACService(rbacRepo)
+
 	authServer := server.NewServer(
 		authService,
+		rbacService,
 		[]byte(jwtSecret),
 	)
 

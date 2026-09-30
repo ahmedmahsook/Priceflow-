@@ -23,8 +23,12 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login(email, password);
-      navigate("/");
+      const loggedInUser = await login(email, password);
+      if (loggedInUser?.is_admin === true) {
+        navigate("/admin");
+      } else {
+        navigate("/");
+      }
     } catch (err) {
       const msg =
         err?.response?.data?.message ||

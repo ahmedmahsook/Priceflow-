@@ -9,6 +9,7 @@ package gen
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -1082,11 +1083,55 @@ func (x *ListEscrowsResponse) GetEscrows() []*Escrow {
 	return nil
 }
 
+type GetSettledAmountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Total         int64                  `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSettledAmountResponse) Reset() {
+	*x = GetSettledAmountResponse{}
+	mi := &file_escrow_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSettledAmountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSettledAmountResponse) ProtoMessage() {}
+
+func (x *GetSettledAmountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_escrow_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSettledAmountResponse.ProtoReflect.Descriptor instead.
+func (*GetSettledAmountResponse) Descriptor() ([]byte, []int) {
+	return file_escrow_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *GetSettledAmountResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
 var File_escrow_proto protoreflect.FileDescriptor
 
 const file_escrow_proto_rawDesc = "" +
 	"\n" +
-	"\fescrow.proto\x12\x06escrow\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa4\x03\n" +
+	"\fescrow.proto\x12\x06escrow\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa4\x03\n" +
 	"\x06Escrow\x12\x1b\n" +
 	"\tescrow_id\x18\x01 \x01(\tR\bescrowId\x12\x1d\n" +
 	"\n" +
@@ -1159,7 +1204,9 @@ const file_escrow_proto_rawDesc = "" +
 	"\x13ListEscrowsResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12(\n" +
-	"\aescrows\x18\x03 \x03(\v2\x0e.escrow.EscrowR\aescrows2\xd7\x05\n" +
+	"\aescrows\x18\x03 \x03(\v2\x0e.escrow.EscrowR\aescrows\"0\n" +
+	"\x18GetSettledAmountResponse\x12\x14\n" +
+	"\x05total\x18\x01 \x01(\x03R\x05total2\xa5\x06\n" +
 	"\rEscrowService\x12I\n" +
 	"\fCreateEscrow\x12\x1b.escrow.CreateEscrowRequest\x1a\x1c.escrow.CreateEscrowResponse\x12V\n" +
 	"\x14GetEscrowByAuctionID\x12#.escrow.GetEscrowByAuctionIDRequest\x1a\x19.escrow.GetEscrowResponse\x12U\n" +
@@ -1169,7 +1216,8 @@ const file_escrow_proto_rawDesc = "" +
 	"\fSettleEscrow\x12\x1b.escrow.SettleEscrowRequest\x1a\x1c.escrow.SettleEscrowResponse\x12R\n" +
 	"\x0fStartProtection\x12\x1e.escrow.StartProtectionRequest\x1a\x1f.escrow.StartProtectionResponse\x12R\n" +
 	"\x0fClaimSettlement\x12\x1e.escrow.ClaimSettlementRequest\x1a\x1f.escrow.ClaimSettlementResponse\x12F\n" +
-	"\vListEscrows\x12\x1a.escrow.ListEscrowsRequest\x1a\x1b.escrow.ListEscrowsResponseB1Z/github.com/ahmedmahsook/priceflow/proto/gen;genb\x06proto3"
+	"\vListEscrows\x12\x1a.escrow.ListEscrowsRequest\x1a\x1b.escrow.ListEscrowsResponse\x12L\n" +
+	"\x10GetSettledAmount\x12\x16.google.protobuf.Empty\x1a .escrow.GetSettledAmountResponseB-Z+github.com/ahmedmahsook/priceflow/proto/genb\x06proto3"
 
 var (
 	file_escrow_proto_rawDescOnce sync.Once
@@ -1183,7 +1231,7 @@ func file_escrow_proto_rawDescGZIP() []byte {
 	return file_escrow_proto_rawDescData
 }
 
-var file_escrow_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_escrow_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_escrow_proto_goTypes = []any{
 	(*Escrow)(nil),                      // 0: escrow.Escrow
 	(*CreateEscrowRequest)(nil),         // 1: escrow.CreateEscrowRequest
@@ -1204,12 +1252,14 @@ var file_escrow_proto_goTypes = []any{
 	(*ClaimSettlementResponse)(nil),     // 16: escrow.ClaimSettlementResponse
 	(*ListEscrowsRequest)(nil),          // 17: escrow.ListEscrowsRequest
 	(*ListEscrowsResponse)(nil),         // 18: escrow.ListEscrowsResponse
-	(*timestamppb.Timestamp)(nil),       // 19: google.protobuf.Timestamp
+	(*GetSettledAmountResponse)(nil),    // 19: escrow.GetSettledAmountResponse
+	(*timestamppb.Timestamp)(nil),       // 20: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),               // 21: google.protobuf.Empty
 }
 var file_escrow_proto_depIdxs = []int32{
-	19, // 0: escrow.Escrow.created_at:type_name -> google.protobuf.Timestamp
-	19, // 1: escrow.Escrow.updated_at:type_name -> google.protobuf.Timestamp
-	19, // 2: escrow.Escrow.protection_started_at:type_name -> google.protobuf.Timestamp
+	20, // 0: escrow.Escrow.created_at:type_name -> google.protobuf.Timestamp
+	20, // 1: escrow.Escrow.updated_at:type_name -> google.protobuf.Timestamp
+	20, // 2: escrow.Escrow.protection_started_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: escrow.CreateEscrowResponse.escrow:type_name -> escrow.Escrow
 	0,  // 4: escrow.GetEscrowResponse.escrow:type_name -> escrow.Escrow
 	0,  // 5: escrow.StartProtectionResponse.escrow:type_name -> escrow.Escrow
@@ -1223,17 +1273,19 @@ var file_escrow_proto_depIdxs = []int32{
 	13, // 13: escrow.EscrowService.StartProtection:input_type -> escrow.StartProtectionRequest
 	15, // 14: escrow.EscrowService.ClaimSettlement:input_type -> escrow.ClaimSettlementRequest
 	17, // 15: escrow.EscrowService.ListEscrows:input_type -> escrow.ListEscrowsRequest
-	2,  // 16: escrow.EscrowService.CreateEscrow:output_type -> escrow.CreateEscrowResponse
-	4,  // 17: escrow.EscrowService.GetEscrowByAuctionID:output_type -> escrow.GetEscrowResponse
-	6,  // 18: escrow.EscrowService.TransitionStatus:output_type -> escrow.TransitionStatusResponse
-	8,  // 19: escrow.EscrowService.RefundEscrow:output_type -> escrow.RefundEscrowResponse
-	10, // 20: escrow.EscrowService.MarkShipped:output_type -> escrow.MarkShippedResponse
-	12, // 21: escrow.EscrowService.SettleEscrow:output_type -> escrow.SettleEscrowResponse
-	14, // 22: escrow.EscrowService.StartProtection:output_type -> escrow.StartProtectionResponse
-	16, // 23: escrow.EscrowService.ClaimSettlement:output_type -> escrow.ClaimSettlementResponse
-	18, // 24: escrow.EscrowService.ListEscrows:output_type -> escrow.ListEscrowsResponse
-	16, // [16:25] is the sub-list for method output_type
-	7,  // [7:16] is the sub-list for method input_type
+	21, // 16: escrow.EscrowService.GetSettledAmount:input_type -> google.protobuf.Empty
+	2,  // 17: escrow.EscrowService.CreateEscrow:output_type -> escrow.CreateEscrowResponse
+	4,  // 18: escrow.EscrowService.GetEscrowByAuctionID:output_type -> escrow.GetEscrowResponse
+	6,  // 19: escrow.EscrowService.TransitionStatus:output_type -> escrow.TransitionStatusResponse
+	8,  // 20: escrow.EscrowService.RefundEscrow:output_type -> escrow.RefundEscrowResponse
+	10, // 21: escrow.EscrowService.MarkShipped:output_type -> escrow.MarkShippedResponse
+	12, // 22: escrow.EscrowService.SettleEscrow:output_type -> escrow.SettleEscrowResponse
+	14, // 23: escrow.EscrowService.StartProtection:output_type -> escrow.StartProtectionResponse
+	16, // 24: escrow.EscrowService.ClaimSettlement:output_type -> escrow.ClaimSettlementResponse
+	18, // 25: escrow.EscrowService.ListEscrows:output_type -> escrow.ListEscrowsResponse
+	19, // 26: escrow.EscrowService.GetSettledAmount:output_type -> escrow.GetSettledAmountResponse
+	17, // [17:27] is the sub-list for method output_type
+	7,  // [7:17] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -1250,7 +1302,7 @@ func file_escrow_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_escrow_proto_rawDesc), len(file_escrow_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

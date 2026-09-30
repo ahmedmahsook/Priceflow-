@@ -2,14 +2,17 @@ package model
 
 import "time"
 
+
 type TransactionType string
 
 const (
-	TransactionTypeDeposit TransactionType = "DEPOSIT"
-	TransactionTypeHold    TransactionType = "HOLD"
-	TransactionTypeRelease TransactionType = "RELEASE"
-	TransactionTypeDeduct  TransactionType = "DEDUCT"
-	TransactionTypeRefund  TransactionType = "REFUND"
+	TransactionTypeWalletRecharge TransactionType = "WALLET_RECHARGE"
+	TransactionTypeBidHold        TransactionType = "BID_HOLD"
+	TransactionTypeHoldRelease    TransactionType = "HOLD_RELEASE"
+	TransactionTypeEscrowDeduct   TransactionType = "ESCROW_DEDUCT"
+	TransactionTypeSellerPayout   TransactionType = "SELLER_PAYOUT"
+	TransactionTypePlatformFee    TransactionType = "PLATFORM_FEE"
+	TransactionTypeRefund         TransactionType = "REFUND"
 )
 
 type WalletTransaction struct {

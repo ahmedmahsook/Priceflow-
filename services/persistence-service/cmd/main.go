@@ -16,6 +16,7 @@ import (
 	"github.com/ahmedmahsook/priceflow/services/persistence-service/internal/service"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -23,7 +24,7 @@ func main() {
 
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
-		dbURL = "postgres://priceflow:priceflow@localhost:5433/priceflow?sslmode=disable" // local dev fallback
+		dbURL = "postgres://priceflow:priceflow@localhost:5433/priceflow?sslmode=disable"
 	}
 
 	pool, err := database.Connect(ctx, dbURL)
@@ -43,6 +44,22 @@ func main() {
 	}
 	defer escrowClient.Close()
 
+	notificationAddr := os.Getenv("NOTIFICATION_SERVICE_ADDR")
+	if notificationAddr == "" {
+		notificationAddr = "localhost:50057"
+	}
+
+	notificationConn, err := grpc.NewClient(
+		notificationAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		log.Fatal("failed to connect to notification service:", err)
+	}
+	defer notificationConn.Close()
+
+	notificationClient := gen.NewNotificationServiceClient(notificationConn)
+
 	auctionService := service.NewAuctionService(pool)
 	bidService := service.NewBidService(pool)
 	matchService := service.NewMatchService(pool)
@@ -51,15 +68,24 @@ func main() {
 	eventService := service.NewEventService(eventRepo)
 
 	orderRepo := repository.NewOrderRepository(pool)
-	orderService := service.NewOrderService(orderRepo, escrowClient)
+
+	orderService := service.NewOrderService(
+		orderRepo,
+		escrowClient,
+		notificationClient,
+	)
+
 	orderHandler := handler.NewOrderHandler(orderService)
 
 	disputeRepo := repository.NewDisputeRepository(pool)
-	disputeService := service.NewDisputeService(
-		disputeRepo,
-		orderRepo,
-		escrowClient,
-	)
+
+disputeService := service.NewDisputeService(
+	disputeRepo,
+	orderService,
+	escrowClient,
+	notificationClient,
+)
+
 	disputeHandler := handler.NewDisputeHandler(disputeService)
 
 	server := handler.NewServer(
@@ -82,6 +108,7 @@ func main() {
 
 	go func() {
 		log.Println("Persistence Service listening on :50052")
+
 		if err := grpcServer.Serve(listener); err != nil {
 			log.Fatal("server error:", err)
 		}
@@ -89,9 +116,12 @@ func main() {
 
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+
 	<-sigChan
 
 	log.Println("Shutdown signal received")
+
 	grpcServer.GracefulStop()
+
 	log.Println("Server stopped cleanly")
 }

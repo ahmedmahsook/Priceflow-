@@ -54,6 +54,12 @@ func main() {
 	}
 	defer walletClient.Close()
 
+	paymentClient, err := client.NewPaymentClient("localhost:50056")
+	if err != nil {
+		log.Fatalf("failed to connect to payment service: %v", err)
+	}
+	defer paymentClient.Close()
+
 	orderClient, err := client.NewOrderClient("localhost:50052")
 	if err != nil {
 		log.Fatalf("failed to connect to order service: %v", err)
@@ -66,19 +72,29 @@ func main() {
 	}
 	defer disputeClient.Close()
 
-
 	escrowClient, err := client.NewEscrowClient("localhost:50055")
-if err != nil {
-	log.Fatalf("failed to connect to escrow service: %v", err)
-}
-defer escrowClient.Close()
+	if err != nil {
+		log.Fatalf("failed to connect to escrow service: %v", err)
+	}
+	defer escrowClient.Close()
+
+	notificationClient, err := client.NewNotificationClient("localhost:50057")
+	if err != nil {
+		log.Fatalf("failed to connect to notification service: %v", err)
+	}
+	defer notificationClient.Close()
 
 	authHandler := handler.NewAuthHandler(authClient)
 
-	orderHandler := handler.NewOrderHandler(orderClient)
-
 	wsManager := priceflowws.NewManager()
 	wsHandler := handler.NewWSHandler(wsManager)
+
+	orderHandler := handler.NewOrderHandler(
+		orderClient,
+		escrowClient,
+		authClient,
+		wsManager,
+	)
 
 	router.SetupRoutes(
 		app,
@@ -87,6 +103,8 @@ defer escrowClient.Close()
 		persistenceClient,
 		bidBookClient,
 		walletClient,
+		notificationClient,
+		paymentClient,
 		orderHandler,
 		orderClient,
 		escrowClient,

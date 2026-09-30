@@ -10,34 +10,55 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/ahmedmahsook/priceflow/pkg/money"
 	pb "github.com/ahmedmahsook/priceflow/proto/gen"
 	"github.com/ahmedmahsook/priceflow/services/bid-gateway/internal/client"
 	priceflowws "github.com/ahmedmahsook/priceflow/services/bid-gateway/internal/websocket"
 )
 
 type BidHandler struct {
-	bidBookClient     *client.BidBookClient
-	persistenceClient *client.PersistenceClient
-	walletClient      *client.WalletClient
-	wsManager         *priceflowws.Manager
+	bidBookClient      *client.BidBookClient
+	persistenceClient  *client.PersistenceClient
+	walletClient       *client.WalletClient
+	notificationClient *client.NotificationClient
+	wsManager          *priceflowws.Manager
 }
 
 func NewBidHandler(
 	bidBookClient *client.BidBookClient,
 	persistenceClient *client.PersistenceClient,
 	walletClient *client.WalletClient,
+	notificationClient *client.NotificationClient,
 	wsManager *priceflowws.Manager,
 ) *BidHandler {
 	return &BidHandler{
-		bidBookClient:     bidBookClient,
-		persistenceClient: persistenceClient,
-		walletClient:      walletClient,
-		wsManager:         wsManager,
+		bidBookClient:      bidBookClient,
+		persistenceClient:  persistenceClient,
+		walletClient:       walletClient,
+		notificationClient: notificationClient,
+		wsManager:          wsManager,
 	}
 }
 
 type placeBidRequest struct {
 	Price int64 `json:"price"`
+}
+
+func bidToAPI(bid *pb.Bid) fiber.Map {
+	if bid == nil {
+		return nil
+	}
+
+	displayAmount := money.Amount(bid.Price).Display()
+
+	return fiber.Map{
+		"id":        bid.BidId,
+		"bidder_id": bid.BidderId,
+		"item_id":   bid.ItemId,
+		"amount":    displayAmount.Amount,
+		"currency":  displayAmount.Currency,
+		"timestamp": bid.SubmittedAt.AsTime().Format(time.RFC3339),
+	}
 }
 
 func (h *BidHandler) PlaceBid(c *fiber.Ctx) error {
@@ -64,12 +85,20 @@ func (h *BidHandler) PlaceBid(c *fiber.Ctx) error {
 		})
 	}
 
+	amount, err := money.FromRupees(req.Price)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
+	}
+
 	auctionResp, err := h.persistenceClient.GetAuction(
 		c.Context(),
 		&pb.GetAuctionRequest{
 			AuctionId: auctionID,
 		},
 	)
+
 	if err != nil {
 		if status.Code(err) == codes.NotFound {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
@@ -82,6 +111,13 @@ func (h *BidHandler) PlaceBid(c *fiber.Ctx) error {
 		})
 	}
 
+	// Seller cannot bid on their own auction.
+	if auctionResp.Auction.SellerId == bidderID {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"error": "you cannot bid on your own auction",
+		})
+	}
+
 	bidID := uuid.NewString()
 
 	// Hold the bidder's money before placing the bid.
@@ -89,10 +125,11 @@ func (h *BidHandler) PlaceBid(c *fiber.Ctx) error {
 		c.Context(),
 		&pb.HoldRequest{
 			UserId:      bidderID,
-			Amount:      req.Price,
+			Amount:      amount.Paise(),
 			ReferenceId: fmt.Sprintf("bid:%s:hold", bidID),
 		},
 	)
+
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "failed to process wallet hold",
@@ -109,7 +146,7 @@ func (h *BidHandler) PlaceBid(c *fiber.Ctx) error {
 		BidId:    bidID,
 		BidderId: bidderID,
 		ItemId:   auctionID,
-		Price:    req.Price,
+		Price:    amount.Paise(),
 	}
 
 	resp, err := h.bidBookClient.PlaceBid(
@@ -119,13 +156,14 @@ func (h *BidHandler) PlaceBid(c *fiber.Ctx) error {
 			ClosesAt: auctionResp.Auction.ClosesAt,
 		},
 	)
+
 	if err != nil {
 		// Roll back the wallet hold if BidBook rejects the request.
 		_, releaseErr := h.walletClient.Release(
 			c.Context(),
 			&pb.ReleaseRequest{
 				UserId:      bidderID,
-				Amount:      req.Price,
+				Amount:      amount.Paise(),
 				ReferenceId: fmt.Sprintf("bid:%s:hold_rollback", bidID),
 			},
 		)
@@ -149,7 +187,7 @@ func (h *BidHandler) PlaceBid(c *fiber.Ctx) error {
 			c.Context(),
 			&pb.ReleaseRequest{
 				UserId:      bidderID,
-				Amount:      req.Price,
+				Amount:      amount.Paise(),
 				ReferenceId: fmt.Sprintf("bid:%s:hold_rollback", bidID),
 			},
 		)
@@ -157,7 +195,7 @@ func (h *BidHandler) PlaceBid(c *fiber.Ctx) error {
 		if releaseErr != nil {
 			log.Printf(
 				"CRITICAL: failed to roll back wallet hold for rejected bid %s: %v",
-				bidID,
+							bidID,
 				releaseErr,
 			)
 		}
@@ -172,8 +210,8 @@ func (h *BidHandler) PlaceBid(c *fiber.Ctx) error {
 		_, releaseErr := h.walletClient.Release(
 			c.Context(),
 			&pb.ReleaseRequest{
-				UserId:      resp.OutbidBid.BidderId,
-				Amount:      resp.OutbidBid.Price,
+				UserId: resp.OutbidBid.BidderId,
+				Amount: resp.OutbidBid.Price,
 				ReferenceId: fmt.Sprintf(
 					"bid:%s:release",
 					resp.OutbidBid.BidId,
@@ -191,38 +229,77 @@ func (h *BidHandler) PlaceBid(c *fiber.Ctx) error {
 		}
 	}
 
-	// Existing WebSocket broadcasts.
+	// WebSocket broadcast for the newly accepted bid.
 	h.wsManager.BroadcastAuction(
 		auctionID,
 		map[string]any{
 			"type": "BID_PLACED",
-			"bid":  resp.YourBid,
+			"bid":  bidToAPI(resp.YourBid),
 		},
 	)
 
+	// WebSocket realtime notification for the outbid bidder.
 	if resp.OutbidBid != nil {
-		h.wsManager.BroadcastAuction(
-			auctionID,
-			map[string]any{
-				"type": "OUTBID",
-				"bid":  resp.OutbidBid,
+		newBidDisplay := money.Amount(resp.YourBid.Price).Display()
+		outbidTitle := "You've been outbid"
+		outbidMsg := fmt.Sprintf(
+			"Your bid has been outbid. The new top bid is ₹%s.",
+			newBidDisplay.Amount,
+		)
+
+		outbidEvent := map[string]any{
+			"type":           "OUTBID",
+			"bid":            bidToAPI(resp.OutbidBid),
+			"title":          outbidTitle,
+			"message":        outbidMsg,
+			"reference_type": "AUCTION",
+			"reference_id":   auctionID,
+			"user_id":        resp.OutbidBid.BidderId,
+		}
+
+		h.wsManager.BroadcastAuction(auctionID, outbidEvent)
+		h.wsManager.SendToUser(resp.OutbidBid.BidderId, outbidEvent)
+
+		// Persistent notification for the outbid bidder.
+		_, notificationErr := h.notificationClient.CreateNotification(
+			c.Context(),
+			&pb.CreateNotificationRequest{
+				UserId:        resp.OutbidBid.BidderId,
+				Type:          "OUTBID",
+				Title:         outbidTitle,
+				Message:       outbidMsg,
+				ReferenceType: "AUCTION",
+				ReferenceId:   auctionID,
 			},
 		)
+
+		if notificationErr != nil {
+			log.Printf(
+				"failed to create outbid notification for user %s: %v",
+				resp.OutbidBid.BidderId,
+				notificationErr,
+			)
+		}
 	}
 
+	// WebSocket notification when the auction is extended.
 	if resp.ClosesAt != nil {
 		h.wsManager.BroadcastAuction(
 			auctionID,
 			map[string]any{
-				"type":     "AUCTION_EXTENDED",
+				"type":      "AUCTION_EXTENDED",
 				"closes_at": resp.ClosesAt,
 			},
 		)
 	}
 
-	return c.Status(fiber.StatusCreated).JSON(resp)
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
+		"accepted":   resp.Accepted,
+		"your_bid":   bidToAPI(resp.YourBid),
+		"outbid_bid": bidToAPI(resp.OutbidBid),
+		"closes_at":  resp.ClosesAt,
+	})
 }
-
 func (h *BidHandler) CancelBid(c *fiber.Ctx) error {
 	auctionID := c.Params("id")
 	bidID := c.Params("bid_id")
@@ -338,6 +415,7 @@ func (h *BidHandler) CancelBid(c *fiber.Ctx) error {
 		"cancelled": true,
 	})
 }
+
 func (h *BidHandler) GetTopBid(c *fiber.Ctx) error {
 	auctionID := c.Params("id")
 
@@ -363,11 +441,5 @@ func (h *BidHandler) GetTopBid(c *fiber.Ctx) error {
 		return c.JSON(nil)
 	}
 
-	return c.JSON(fiber.Map{
-		"id":        resp.TopBid.BidId,
-		"bidder_id": resp.TopBid.BidderId,
-		"item_id":   resp.TopBid.ItemId,
-		"amount":    resp.TopBid.Price,
-		"timestamp": resp.TopBid.SubmittedAt.AsTime().Format(time.RFC3339),
-	})
+	return c.JSON(bidToAPI(resp.TopBid))
 }

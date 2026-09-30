@@ -11,6 +11,7 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -28,6 +29,7 @@ const (
 	EscrowService_StartProtection_FullMethodName      = "/escrow.EscrowService/StartProtection"
 	EscrowService_ClaimSettlement_FullMethodName      = "/escrow.EscrowService/ClaimSettlement"
 	EscrowService_ListEscrows_FullMethodName          = "/escrow.EscrowService/ListEscrows"
+	EscrowService_GetSettledAmount_FullMethodName     = "/escrow.EscrowService/GetSettledAmount"
 )
 
 // EscrowServiceClient is the client API for EscrowService service.
@@ -43,6 +45,7 @@ type EscrowServiceClient interface {
 	StartProtection(ctx context.Context, in *StartProtectionRequest, opts ...grpc.CallOption) (*StartProtectionResponse, error)
 	ClaimSettlement(ctx context.Context, in *ClaimSettlementRequest, opts ...grpc.CallOption) (*ClaimSettlementResponse, error)
 	ListEscrows(ctx context.Context, in *ListEscrowsRequest, opts ...grpc.CallOption) (*ListEscrowsResponse, error)
+	GetSettledAmount(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*GetSettledAmountResponse, error)
 }
 
 type escrowServiceClient struct {
@@ -143,6 +146,16 @@ func (c *escrowServiceClient) ListEscrows(ctx context.Context, in *ListEscrowsRe
 	return out, nil
 }
 
+func (c *escrowServiceClient) GetSettledAmount(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*GetSettledAmountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSettledAmountResponse)
+	err := c.cc.Invoke(ctx, EscrowService_GetSettledAmount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // EscrowServiceServer is the server API for EscrowService service.
 // All implementations must embed UnimplementedEscrowServiceServer
 // for forward compatibility.
@@ -156,6 +169,7 @@ type EscrowServiceServer interface {
 	StartProtection(context.Context, *StartProtectionRequest) (*StartProtectionResponse, error)
 	ClaimSettlement(context.Context, *ClaimSettlementRequest) (*ClaimSettlementResponse, error)
 	ListEscrows(context.Context, *ListEscrowsRequest) (*ListEscrowsResponse, error)
+	GetSettledAmount(context.Context, *emptypb.Empty) (*GetSettledAmountResponse, error)
 	mustEmbedUnimplementedEscrowServiceServer()
 }
 
@@ -192,6 +206,9 @@ func (UnimplementedEscrowServiceServer) ClaimSettlement(context.Context, *ClaimS
 }
 func (UnimplementedEscrowServiceServer) ListEscrows(context.Context, *ListEscrowsRequest) (*ListEscrowsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListEscrows not implemented")
+}
+func (UnimplementedEscrowServiceServer) GetSettledAmount(context.Context, *emptypb.Empty) (*GetSettledAmountResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSettledAmount not implemented")
 }
 func (UnimplementedEscrowServiceServer) mustEmbedUnimplementedEscrowServiceServer() {}
 func (UnimplementedEscrowServiceServer) testEmbeddedByValue()                       {}
@@ -376,6 +393,24 @@ func _EscrowService_ListEscrows_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _EscrowService_GetSettledAmount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EscrowServiceServer).GetSettledAmount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EscrowService_GetSettledAmount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EscrowServiceServer).GetSettledAmount(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // EscrowService_ServiceDesc is the grpc.ServiceDesc for EscrowService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -418,6 +453,10 @@ var EscrowService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListEscrows",
 			Handler:    _EscrowService_ListEscrows_Handler,
+		},
+		{
+			MethodName: "GetSettledAmount",
+			Handler:    _EscrowService_GetSettledAmount_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

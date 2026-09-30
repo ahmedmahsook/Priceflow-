@@ -65,12 +65,16 @@ function calculateTimeLeft(targetMs) {
   const pad = (n) => String(n).padStart(2, "0");
 
   let label = "";
+  let digitalLabel = "";
   if (days > 0) {
     label = `${days}d ${pad(hours)}h ${pad(minutes)}m`;
+    digitalLabel = `${days}d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
   } else if (hours > 0) {
     label = `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`;
+    digitalLabel = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
   } else {
     label = `${pad(minutes)}m ${pad(seconds)}s`;
+    digitalLabel = `00:${pad(minutes)}:${pad(seconds)}`;
   }
 
   return {
@@ -81,5 +85,6 @@ function calculateTimeLeft(targetMs) {
     ms: diff,
     isPast: false,
     label,
+    digitalLabel,
   };
 }

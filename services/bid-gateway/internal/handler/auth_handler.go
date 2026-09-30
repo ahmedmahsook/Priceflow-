@@ -151,16 +151,47 @@ func (h *AuthHandler) Logout(c *fiber.Ctx) error {
 		"message": "logged out successfully",
 	})
 }
-func Me(c *fiber.Ctx) error {
-	userID, ok := c.Locals("user_id").(string)
-	if !ok || userID == "" {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "not authenticated"})
-	}
+func (h *AuthHandler) Me(c *fiber.Ctx) error {
+    userID, ok := c.Locals("user_id").(string)
+    if !ok || userID == "" {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+            "error": "not authenticated",
+        })
+    }
 
-	isAdmin, _ := c.Locals("is_admin").(bool)
+    isAdmin, _ := c.Locals("is_admin").(bool)
 
-	return c.JSON(fiber.Map{
-		"user_id":  userID,
-		"is_admin": isAdmin,
-	})
+    resp, err := h.authClient.GetUserPermissions(
+        c.Context(),
+        &pb.GetUserPermissionsRequest{
+            UserId: userID,
+        },
+    )
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+            "error": "failed to load permissions",
+        })
+    }
+
+    res := fiber.Map{
+        "user_id":     userID,
+        "is_admin":    isAdmin,
+        "permissions": resp.GetPermissions(),
+    }
+
+    if h.authClient != nil {
+        usersResp, err := h.authClient.ListUsers(c.Context(), &pb.ListUsersRequest{})
+        if err == nil && usersResp != nil {
+            for _, u := range usersResp.Users {
+                if u.Id == userID {
+                    res["name"] = u.Name
+                    res["username"] = u.Username
+                    res["email"] = u.Email
+                    break
+                }
+            }
+        }
+    }
+
+    return c.JSON(res)
 }

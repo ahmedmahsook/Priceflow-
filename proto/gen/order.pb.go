@@ -309,6 +309,7 @@ func (x *CreateOrderResponse) GetOrder() *Order {
 type GetOrderRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrderId       string                 `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -350,9 +351,17 @@ func (x *GetOrderRequest) GetOrderId() string {
 	return ""
 }
 
+func (x *GetOrderRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
 type GetOrderByAuctionIDRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AuctionId     string                 `protobuf:"bytes,1,opt,name=auction_id,json=auctionId,proto3" json:"auction_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -390,6 +399,13 @@ func (*GetOrderByAuctionIDRequest) Descriptor() ([]byte, []int) {
 func (x *GetOrderByAuctionIDRequest) GetAuctionId() string {
 	if x != nil {
 		return x.AuctionId
+	}
+	return ""
+}
+
+func (x *GetOrderByAuctionIDRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
 	}
 	return ""
 }
@@ -902,6 +918,274 @@ func (x *ListOrdersResponse) GetOrders() []*Order {
 	return nil
 }
 
+type ListMyOrdersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMyOrdersRequest) Reset() {
+	*x = ListMyOrdersRequest{}
+	mi := &file_order_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMyOrdersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMyOrdersRequest) ProtoMessage() {}
+
+func (x *ListMyOrdersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_order_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMyOrdersRequest.ProtoReflect.Descriptor instead.
+func (*ListMyOrdersRequest) Descriptor() ([]byte, []int) {
+	return file_order_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListMyOrdersRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type ConfirmOrderRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	OrderId         string                 `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	BuyerId         string                 `protobuf:"bytes,2,opt,name=buyer_id,json=buyerId,proto3" json:"buyer_id,omitempty"`
+	ShippingAddress string                 `protobuf:"bytes,3,opt,name=shipping_address,json=shippingAddress,proto3" json:"shipping_address,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ConfirmOrderRequest) Reset() {
+	*x = ConfirmOrderRequest{}
+	mi := &file_order_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmOrderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmOrderRequest) ProtoMessage() {}
+
+func (x *ConfirmOrderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_order_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmOrderRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmOrderRequest) Descriptor() ([]byte, []int) {
+	return file_order_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ConfirmOrderRequest) GetOrderId() string {
+	if x != nil {
+		return x.OrderId
+	}
+	return ""
+}
+
+func (x *ConfirmOrderRequest) GetBuyerId() string {
+	if x != nil {
+		return x.BuyerId
+	}
+	return ""
+}
+
+func (x *ConfirmOrderRequest) GetShippingAddress() string {
+	if x != nil {
+		return x.ShippingAddress
+	}
+	return ""
+}
+
+type ConfirmOrderResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	Order         *Order                 `protobuf:"bytes,3,opt,name=order,proto3" json:"order,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmOrderResponse) Reset() {
+	*x = ConfirmOrderResponse{}
+	mi := &file_order_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmOrderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmOrderResponse) ProtoMessage() {}
+
+func (x *ConfirmOrderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_order_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmOrderResponse.ProtoReflect.Descriptor instead.
+func (*ConfirmOrderResponse) Descriptor() ([]byte, []int) {
+	return file_order_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ConfirmOrderResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *ConfirmOrderResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *ConfirmOrderResponse) GetOrder() *Order {
+	if x != nil {
+		return x.Order
+	}
+	return nil
+}
+
+type RefundOrderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrderId       string                 `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefundOrderRequest) Reset() {
+	*x = RefundOrderRequest{}
+	mi := &file_order_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefundOrderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefundOrderRequest) ProtoMessage() {}
+
+func (x *RefundOrderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_order_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefundOrderRequest.ProtoReflect.Descriptor instead.
+func (*RefundOrderRequest) Descriptor() ([]byte, []int) {
+	return file_order_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *RefundOrderRequest) GetOrderId() string {
+	if x != nil {
+		return x.OrderId
+	}
+	return ""
+}
+
+type RefundOrderResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	Order         *Order                 `protobuf:"bytes,3,opt,name=order,proto3" json:"order,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefundOrderResponse) Reset() {
+	*x = RefundOrderResponse{}
+	mi := &file_order_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefundOrderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefundOrderResponse) ProtoMessage() {}
+
+func (x *RefundOrderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_order_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefundOrderResponse.ProtoReflect.Descriptor instead.
+func (*RefundOrderResponse) Descriptor() ([]byte, []int) {
+	return file_order_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *RefundOrderResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *RefundOrderResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *RefundOrderResponse) GetOrder() *Order {
+	if x != nil {
+		return x.Order
+	}
+	return nil
+}
+
 var File_order_proto protoreflect.FileDescriptor
 
 const file_order_proto_rawDesc = "" +
@@ -937,12 +1221,14 @@ const file_order_proto_rawDesc = "" +
 	"\x13CreateOrderResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12\"\n" +
-	"\x05order\x18\x03 \x01(\v2\f.order.OrderR\x05order\",\n" +
+	"\x05order\x18\x03 \x01(\v2\f.order.OrderR\x05order\"E\n" +
 	"\x0fGetOrderRequest\x12\x19\n" +
-	"\border_id\x18\x01 \x01(\tR\aorderId\";\n" +
+	"\border_id\x18\x01 \x01(\tR\aorderId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"T\n" +
 	"\x1aGetOrderByAuctionIDRequest\x12\x1d\n" +
 	"\n" +
-	"auction_id\x18\x01 \x01(\tR\tauctionId\"f\n" +
+	"auction_id\x18\x01 \x01(\tR\tauctionId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"f\n" +
 	"\x10GetOrderResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12\"\n" +
@@ -974,7 +1260,23 @@ const file_order_proto_rawDesc = "" +
 	"\x12ListOrdersResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12$\n" +
-	"\x06orders\x18\x03 \x03(\v2\f.order.OrderR\x06orders2\x9c\x04\n" +
+	"\x06orders\x18\x03 \x03(\v2\f.order.OrderR\x06orders\".\n" +
+	"\x13ListMyOrdersRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"v\n" +
+	"\x13ConfirmOrderRequest\x12\x19\n" +
+	"\border_id\x18\x01 \x01(\tR\aorderId\x12\x19\n" +
+	"\bbuyer_id\x18\x02 \x01(\tR\abuyerId\x12)\n" +
+	"\x10shipping_address\x18\x03 \x01(\tR\x0fshippingAddress\"j\n" +
+	"\x14ConfirmOrderResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\x12\"\n" +
+	"\x05order\x18\x03 \x01(\v2\f.order.OrderR\x05order\"/\n" +
+	"\x12RefundOrderRequest\x12\x19\n" +
+	"\border_id\x18\x01 \x01(\tR\aorderId\"i\n" +
+	"\x13RefundOrderResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\x12\"\n" +
+	"\x05order\x18\x03 \x01(\v2\f.order.OrderR\x05order2\xf2\x05\n" +
 	"\fOrderService\x12D\n" +
 	"\vCreateOrder\x12\x19.order.CreateOrderRequest\x1a\x1a.order.CreateOrderResponse\x12;\n" +
 	"\bGetOrder\x12\x16.order.GetOrderRequest\x1a\x17.order.GetOrderResponse\x12Q\n" +
@@ -983,7 +1285,10 @@ const file_order_proto_rawDesc = "" +
 	"\rMarkDelivered\x12 .order.OrderMarkDeliveredRequest\x1a!.order.OrderMarkDeliveredResponse\x12M\n" +
 	"\x0eConfirmReceipt\x12\x1c.order.ConfirmReceiptRequest\x1a\x1d.order.ConfirmReceiptResponse\x12A\n" +
 	"\n" +
-	"ListOrders\x12\x18.order.ListOrdersRequest\x1a\x19.order.ListOrdersResponseB-Z+github.com/ahmedmahsook/priceflow/proto/genb\x06proto3"
+	"ListOrders\x12\x18.order.ListOrdersRequest\x1a\x19.order.ListOrdersResponse\x12E\n" +
+	"\fListMyOrders\x12\x1a.order.ListMyOrdersRequest\x1a\x19.order.ListOrdersResponse\x12G\n" +
+	"\fConfirmOrder\x12\x1a.order.ConfirmOrderRequest\x1a\x1b.order.ConfirmOrderResponse\x12D\n" +
+	"\vRefundOrder\x12\x19.order.RefundOrderRequest\x1a\x1a.order.RefundOrderResponseB-Z+github.com/ahmedmahsook/priceflow/proto/genb\x06proto3"
 
 var (
 	file_order_proto_rawDescOnce sync.Once
@@ -997,7 +1302,7 @@ func file_order_proto_rawDescGZIP() []byte {
 	return file_order_proto_rawDescData
 }
 
-var file_order_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_order_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_order_proto_goTypes = []any{
 	(*Order)(nil),                      // 0: order.Order
 	(*CreateOrderRequest)(nil),         // 1: order.CreateOrderRequest
@@ -1013,38 +1318,51 @@ var file_order_proto_goTypes = []any{
 	(*ConfirmReceiptResponse)(nil),     // 11: order.ConfirmReceiptResponse
 	(*ListOrdersRequest)(nil),          // 12: order.ListOrdersRequest
 	(*ListOrdersResponse)(nil),         // 13: order.ListOrdersResponse
-	(*timestamppb.Timestamp)(nil),      // 14: google.protobuf.Timestamp
+	(*ListMyOrdersRequest)(nil),        // 14: order.ListMyOrdersRequest
+	(*ConfirmOrderRequest)(nil),        // 15: order.ConfirmOrderRequest
+	(*ConfirmOrderResponse)(nil),       // 16: order.ConfirmOrderResponse
+	(*RefundOrderRequest)(nil),         // 17: order.RefundOrderRequest
+	(*RefundOrderResponse)(nil),        // 18: order.RefundOrderResponse
+	(*timestamppb.Timestamp)(nil),      // 19: google.protobuf.Timestamp
 }
 var file_order_proto_depIdxs = []int32{
-	14, // 0: order.Order.shipped_at:type_name -> google.protobuf.Timestamp
-	14, // 1: order.Order.delivered_at:type_name -> google.protobuf.Timestamp
-	14, // 2: order.Order.created_at:type_name -> google.protobuf.Timestamp
-	14, // 3: order.Order.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 0: order.Order.shipped_at:type_name -> google.protobuf.Timestamp
+	19, // 1: order.Order.delivered_at:type_name -> google.protobuf.Timestamp
+	19, // 2: order.Order.created_at:type_name -> google.protobuf.Timestamp
+	19, // 3: order.Order.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 4: order.CreateOrderResponse.order:type_name -> order.Order
 	0,  // 5: order.GetOrderResponse.order:type_name -> order.Order
 	0,  // 6: order.OrderMarkShippedResponse.order:type_name -> order.Order
 	0,  // 7: order.OrderMarkDeliveredResponse.order:type_name -> order.Order
 	0,  // 8: order.ConfirmReceiptResponse.order:type_name -> order.Order
 	0,  // 9: order.ListOrdersResponse.orders:type_name -> order.Order
-	1,  // 10: order.OrderService.CreateOrder:input_type -> order.CreateOrderRequest
-	3,  // 11: order.OrderService.GetOrder:input_type -> order.GetOrderRequest
-	4,  // 12: order.OrderService.GetOrderByAuctionID:input_type -> order.GetOrderByAuctionIDRequest
-	6,  // 13: order.OrderService.MarkShipped:input_type -> order.OrderMarkShippedRequest
-	8,  // 14: order.OrderService.MarkDelivered:input_type -> order.OrderMarkDeliveredRequest
-	10, // 15: order.OrderService.ConfirmReceipt:input_type -> order.ConfirmReceiptRequest
-	12, // 16: order.OrderService.ListOrders:input_type -> order.ListOrdersRequest
-	2,  // 17: order.OrderService.CreateOrder:output_type -> order.CreateOrderResponse
-	5,  // 18: order.OrderService.GetOrder:output_type -> order.GetOrderResponse
-	5,  // 19: order.OrderService.GetOrderByAuctionID:output_type -> order.GetOrderResponse
-	7,  // 20: order.OrderService.MarkShipped:output_type -> order.OrderMarkShippedResponse
-	9,  // 21: order.OrderService.MarkDelivered:output_type -> order.OrderMarkDeliveredResponse
-	11, // 22: order.OrderService.ConfirmReceipt:output_type -> order.ConfirmReceiptResponse
-	13, // 23: order.OrderService.ListOrders:output_type -> order.ListOrdersResponse
-	17, // [17:24] is the sub-list for method output_type
-	10, // [10:17] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	0,  // 10: order.ConfirmOrderResponse.order:type_name -> order.Order
+	0,  // 11: order.RefundOrderResponse.order:type_name -> order.Order
+	1,  // 12: order.OrderService.CreateOrder:input_type -> order.CreateOrderRequest
+	3,  // 13: order.OrderService.GetOrder:input_type -> order.GetOrderRequest
+	4,  // 14: order.OrderService.GetOrderByAuctionID:input_type -> order.GetOrderByAuctionIDRequest
+	6,  // 15: order.OrderService.MarkShipped:input_type -> order.OrderMarkShippedRequest
+	8,  // 16: order.OrderService.MarkDelivered:input_type -> order.OrderMarkDeliveredRequest
+	10, // 17: order.OrderService.ConfirmReceipt:input_type -> order.ConfirmReceiptRequest
+	12, // 18: order.OrderService.ListOrders:input_type -> order.ListOrdersRequest
+	14, // 19: order.OrderService.ListMyOrders:input_type -> order.ListMyOrdersRequest
+	15, // 20: order.OrderService.ConfirmOrder:input_type -> order.ConfirmOrderRequest
+	17, // 21: order.OrderService.RefundOrder:input_type -> order.RefundOrderRequest
+	2,  // 22: order.OrderService.CreateOrder:output_type -> order.CreateOrderResponse
+	5,  // 23: order.OrderService.GetOrder:output_type -> order.GetOrderResponse
+	5,  // 24: order.OrderService.GetOrderByAuctionID:output_type -> order.GetOrderResponse
+	7,  // 25: order.OrderService.MarkShipped:output_type -> order.OrderMarkShippedResponse
+	9,  // 26: order.OrderService.MarkDelivered:output_type -> order.OrderMarkDeliveredResponse
+	11, // 27: order.OrderService.ConfirmReceipt:output_type -> order.ConfirmReceiptResponse
+	13, // 28: order.OrderService.ListOrders:output_type -> order.ListOrdersResponse
+	13, // 29: order.OrderService.ListMyOrders:output_type -> order.ListOrdersResponse
+	16, // 30: order.OrderService.ConfirmOrder:output_type -> order.ConfirmOrderResponse
+	18, // 31: order.OrderService.RefundOrder:output_type -> order.RefundOrderResponse
+	22, // [22:32] is the sub-list for method output_type
+	12, // [12:22] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_order_proto_init() }
@@ -1058,7 +1376,7 @@ func file_order_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_order_proto_rawDesc), len(file_order_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

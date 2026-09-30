@@ -43,7 +43,7 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *gen.CreateOrderRequ
 }
 
 func (h *OrderHandler) GetOrder(ctx context.Context, req *gen.GetOrderRequest) (*gen.GetOrderResponse, error) {
-	order, err := h.service.GetOrder(ctx, req.GetOrderId())
+	order, err := h.service.GetOrder(ctx, req.GetOrderId(), req.GetUserId())
 	if err != nil {
 		return &gen.GetOrderResponse{
 			Success: false,
@@ -58,7 +58,7 @@ func (h *OrderHandler) GetOrder(ctx context.Context, req *gen.GetOrderRequest) (
 }
 
 func (h *OrderHandler) GetOrderByAuctionID(ctx context.Context, req *gen.GetOrderByAuctionIDRequest) (*gen.GetOrderResponse, error) {
-	order, err := h.service.GetOrderByAuctionID(ctx, req.GetAuctionId())
+	order, err := h.service.GetOrderByAuctionID(ctx, req.GetAuctionId(), req.GetUserId())
 	if err != nil {
 		return &gen.GetOrderResponse{
 			Success: false,
@@ -67,6 +67,25 @@ func (h *OrderHandler) GetOrderByAuctionID(ctx context.Context, req *gen.GetOrde
 	}
 
 	return &gen.GetOrderResponse{
+		Success: true,
+		Order:   toProtoOrder(order),
+	}, nil
+}
+func (h *OrderHandler) ConfirmOrder(ctx context.Context, req *gen.ConfirmOrderRequest) (*gen.ConfirmOrderResponse, error) {
+	order, err := h.service.ConfirmOrder(
+		ctx,
+		req.GetOrderId(),
+		req.GetBuyerId(),
+		req.GetShippingAddress(),
+	)
+	if err != nil {
+		return &gen.ConfirmOrderResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	return &gen.ConfirmOrderResponse{
 		Success: true,
 		Order:   toProtoOrder(order),
 	}, nil
@@ -176,4 +195,41 @@ func (h *OrderHandler) ListOrders(ctx context.Context, req *gen.ListOrdersReques
 	}
 
 	return response, nil
+}
+func (h *OrderHandler) ListMyOrders(ctx context.Context, req *gen.ListMyOrdersRequest) (*gen.ListOrdersResponse, error) {
+	orders, err := h.service.ListMyOrders(ctx, req.GetUserId())
+	if err != nil {
+		return &gen.ListOrdersResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	response := &gen.ListOrdersResponse{
+		Success: true,
+		Orders:  make([]*gen.Order, 0, len(orders)),
+	}
+
+	for _, order := range orders {
+		response.Orders = append(response.Orders, toProtoOrder(order))
+	}
+
+	return response, nil
+}
+func (h *OrderHandler) RefundOrder(ctx context.Context, req *gen.RefundOrderRequest) (*gen.RefundOrderResponse, error) {
+	order, err := h.service.RefundOrder(
+		ctx,
+		req.GetOrderId(),
+	)
+	if err != nil {
+		return &gen.RefundOrderResponse{
+			Success: false,
+			Error:   err.Error(),
+		}, nil
+	}
+
+	return &gen.RefundOrderResponse{
+		Success: true,
+		Order:   toProtoOrder(order),
+	}, nil
 }

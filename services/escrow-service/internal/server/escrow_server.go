@@ -9,6 +9,7 @@ import (
 
 	"github.com/ahmedmahsook/priceflow/services/escrow-service/internal/model"
 	"github.com/ahmedmahsook/priceflow/services/escrow-service/internal/service"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type EscrowServer struct {
@@ -194,4 +195,14 @@ func (s *EscrowServer) ListEscrows(ctx context.Context, req *pb.ListEscrowsReque
 	}
 
 	return response, nil
+}
+func (s *EscrowServer) GetSettledAmount(ctx context.Context, req *emptypb.Empty) (*pb.GetSettledAmountResponse, error) {
+	total, err := s.service.GetSettledAmount(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.GetSettledAmountResponse{
+		Total: total,
+	}, nil
 }

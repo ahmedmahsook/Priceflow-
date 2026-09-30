@@ -155,18 +155,11 @@ export default function CreateAuctionPage() {
       <div className="rounded-lg border border-[#E2E2E5] bg-[#FFFFFF] p-8 shadow-sm space-y-6">
         {/* Header */}
         <div className="border-b border-[#E2E2E5] pb-4 space-y-1">
-          <div className="flex items-center justify-between">
-            <h1 className="font-heading text-2xl font-extrabold text-[#0B1C30]">
-              Create New Auction
-            </h1>
-
-            <span className="font-mono text-xs font-semibold text-[#005F54] bg-[#EFF4FF] px-2.5 py-1 rounded-md border border-[#E2E2E5]">
-              Gateway Endpoint
-            </span>
-          </div>
-
+          <h1 className="font-heading text-2xl font-extrabold text-[#0B1C30]">
+            Create New Auction
+          </h1>
           <p className="font-body text-xs text-[#5D5E61]">
-            Publish new auction parameters to the PriceFlow matching engine.
+            List an item for live bidding on PriceFlow.
           </p>
         </div>
 

@@ -95,6 +95,32 @@ func scanOrder(row pgx.Row) (*model.Order, error) {
 
 	return o, nil
 }
+func (r *OrderRepository) ConfirmOrder(ctx context.Context, orderID, buyerID, shippingAddress string) error {
+	query := `
+		UPDATE orders
+		SET shipping_address = $3,
+			updated_at = NOW()
+		WHERE order_id = $1
+		  AND buyer_id = $2
+		  AND status = 'CONFIRMED'
+		  AND (shipping_address IS NULL OR shipping_address = '')
+	`
+
+	result, err := r.db.Exec(ctx, query,
+		orderID,
+		buyerID,
+		shippingAddress,
+	)
+	if err != nil {
+		return err
+	}
+
+	if result.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+
+	return nil
+}
 func (r *OrderRepository) MarkShipped(ctx context.Context, orderID, carrier, trackingNumber string, shippedAt time.Time) error {
     query := `
         UPDATE orders
@@ -224,4 +250,85 @@ func (r *OrderRepository) ListOrders(ctx context.Context) ([]*model.Order, error
 	}
 
 	return orders, nil
+}
+func (r *OrderRepository) ListMyOrders(ctx context.Context, userID string) ([]*model.Order, error) {
+	query := `
+		SELECT
+			order_id,
+			auction_id,
+			match_id,
+			buyer_id,
+			seller_id,
+			amount,
+			status,
+			shipping_address,
+			carrier,
+			tracking_number,
+			shipped_at,
+			delivered_at,
+			created_at,
+			updated_at
+		FROM orders
+		WHERE buyer_id = $1 OR seller_id = $1
+		ORDER BY created_at DESC
+	`
+
+	rows, err := r.db.Query(ctx, query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	orders := make([]*model.Order, 0)
+
+	for rows.Next() {
+		order := &model.Order{}
+
+		if err := rows.Scan(
+			&order.OrderID,
+			&order.AuctionID,
+			&order.MatchID,
+			&order.BuyerID,
+			&order.SellerID,
+			&order.Amount,
+			&order.Status,
+			&order.ShippingAddress,
+			&order.Carrier,
+			&order.TrackingNumber,
+			&order.ShippedAt,
+			&order.DeliveredAt,
+			&order.CreatedAt,
+			&order.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+
+		orders = append(orders, order)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return orders, nil
+}
+func (r *OrderRepository) RefundOrder(ctx context.Context, orderID string) error {
+	query := `
+		UPDATE orders
+		SET status = 'REFUNDED',
+			updated_at = NOW()
+		WHERE order_id = $1
+		  AND status = 'DELIVERED'
+	`
+
+	result, err := r.db.Exec(ctx, query, orderID)
+	if err != nil {
+		return err
+	}
+
+	if result.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+
+	return nil
 }

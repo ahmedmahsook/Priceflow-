@@ -37,6 +37,7 @@ const (
 	PersistenceService_ListAllAuctions_FullMethodName          = "/persistence.PersistenceService/ListAllAuctions"
 	PersistenceService_CancelAuction_FullMethodName            = "/persistence.PersistenceService/CancelAuction"
 	PersistenceService_ListClosedAuctions_FullMethodName       = "/persistence.PersistenceService/ListClosedAuctions"
+	PersistenceService_ListBidsByItemID_FullMethodName         = "/persistence.PersistenceService/ListBidsByItemID"
 )
 
 // PersistenceServiceClient is the client API for PersistenceService service.
@@ -61,6 +62,7 @@ type PersistenceServiceClient interface {
 	ListAllAuctions(ctx context.Context, in *ListAllAuctionsRequest, opts ...grpc.CallOption) (*ListAllAuctionsResponse, error)
 	CancelAuction(ctx context.Context, in *CancelAuctionRequest, opts ...grpc.CallOption) (*CancelAuctionResponse, error)
 	ListClosedAuctions(ctx context.Context, in *ListClosedAuctionsRequest, opts ...grpc.CallOption) (*ListClosedAuctionsResponse, error)
+	ListBidsByItemID(ctx context.Context, in *ListBidsByItemIDRequest, opts ...grpc.CallOption) (*ListBidsByItemIDResponse, error)
 }
 
 type persistenceServiceClient struct {
@@ -251,6 +253,16 @@ func (c *persistenceServiceClient) ListClosedAuctions(ctx context.Context, in *L
 	return out, nil
 }
 
+func (c *persistenceServiceClient) ListBidsByItemID(ctx context.Context, in *ListBidsByItemIDRequest, opts ...grpc.CallOption) (*ListBidsByItemIDResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBidsByItemIDResponse)
+	err := c.cc.Invoke(ctx, PersistenceService_ListBidsByItemID_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PersistenceServiceServer is the server API for PersistenceService service.
 // All implementations must embed UnimplementedPersistenceServiceServer
 // for forward compatibility.
@@ -273,6 +285,7 @@ type PersistenceServiceServer interface {
 	ListAllAuctions(context.Context, *ListAllAuctionsRequest) (*ListAllAuctionsResponse, error)
 	CancelAuction(context.Context, *CancelAuctionRequest) (*CancelAuctionResponse, error)
 	ListClosedAuctions(context.Context, *ListClosedAuctionsRequest) (*ListClosedAuctionsResponse, error)
+	ListBidsByItemID(context.Context, *ListBidsByItemIDRequest) (*ListBidsByItemIDResponse, error)
 	mustEmbedUnimplementedPersistenceServiceServer()
 }
 
@@ -336,6 +349,9 @@ func (UnimplementedPersistenceServiceServer) CancelAuction(context.Context, *Can
 }
 func (UnimplementedPersistenceServiceServer) ListClosedAuctions(context.Context, *ListClosedAuctionsRequest) (*ListClosedAuctionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListClosedAuctions not implemented")
+}
+func (UnimplementedPersistenceServiceServer) ListBidsByItemID(context.Context, *ListBidsByItemIDRequest) (*ListBidsByItemIDResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBidsByItemID not implemented")
 }
 func (UnimplementedPersistenceServiceServer) mustEmbedUnimplementedPersistenceServiceServer() {}
 func (UnimplementedPersistenceServiceServer) testEmbeddedByValue()                            {}
@@ -682,6 +698,24 @@ func _PersistenceService_ListClosedAuctions_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PersistenceService_ListBidsByItemID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBidsByItemIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersistenceServiceServer).ListBidsByItemID(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PersistenceService_ListBidsByItemID_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersistenceServiceServer).ListBidsByItemID(ctx, req.(*ListBidsByItemIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PersistenceService_ServiceDesc is the grpc.ServiceDesc for PersistenceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -760,6 +794,10 @@ var PersistenceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListClosedAuctions",
 			Handler:    _PersistenceService_ListClosedAuctions_Handler,
+		},
+		{
+			MethodName: "ListBidsByItemID",
+			Handler:    _PersistenceService_ListBidsByItemID_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

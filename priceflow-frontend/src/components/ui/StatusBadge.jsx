@@ -28,10 +28,30 @@ export default function StatusBadge({ status }) {
       badgeStyle = "bg-[#DCE9FF] text-[#00453D] border-[#BEC9C5] font-semibold";
       label = "MATCHED";
       break;
+    case "CONFIRMED":
+      badgeStyle = "bg-[#EFF4FF] text-[#00453D] border-[#BEC9C5] font-semibold";
+      label = "CONFIRMED";
+      break;
+    case "SHIPPED":
+      badgeStyle = "bg-[#DCE9FF] text-[#00453D] border-[#00453D] font-semibold";
+      label = "SHIPPED";
+      break;
+    case "DELIVERED":
+      badgeStyle = "bg-[#E5EEFF] text-[#0B1C30] border-[#BEC9C5] font-semibold";
+      label = "DELIVERED";
+      break;
+    case "COMPLETED":
+      badgeStyle = "bg-[#00453D] text-white border-[#00453D] font-semibold";
+      label = "COMPLETED";
+      break;
     case "CANCELLED":
     case "CANCELED":
       badgeStyle = "bg-rose-50 text-[#BA1A1A] border-[#BEC9C5]";
       label = "CANCELLED";
+      break;
+    case "REFUNDED":
+      badgeStyle = "bg-rose-50 text-[#BA1A1A] border-[#BEC9C5] font-semibold";
+      label = "REFUNDED";
       break;
     case "ENDING-SOON":
     case "ENDING_SOON":

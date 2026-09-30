@@ -19,14 +19,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	WalletService_GetOrCreateWallet_FullMethodName = "/wallet.WalletService/GetOrCreateWallet"
-	WalletService_Deposit_FullMethodName           = "/wallet.WalletService/Deposit"
-	WalletService_Hold_FullMethodName              = "/wallet.WalletService/Hold"
-	WalletService_Release_FullMethodName           = "/wallet.WalletService/Release"
-	WalletService_Deduct_FullMethodName            = "/wallet.WalletService/Deduct"
-	WalletService_GetActiveHolds_FullMethodName    = "/wallet.WalletService/GetActiveHolds"
-	WalletService_GetTransactions_FullMethodName   = "/wallet.WalletService/GetTransactions"
-	WalletService_GetPlatformWallet_FullMethodName = "/wallet.WalletService/GetPlatformWallet"
+	WalletService_GetOrCreateWallet_FullMethodName         = "/wallet.WalletService/GetOrCreateWallet"
+	WalletService_Deposit_FullMethodName                   = "/wallet.WalletService/Deposit"
+	WalletService_Hold_FullMethodName                      = "/wallet.WalletService/Hold"
+	WalletService_Release_FullMethodName                   = "/wallet.WalletService/Release"
+	WalletService_Deduct_FullMethodName                    = "/wallet.WalletService/Deduct"
+	WalletService_GetActiveHolds_FullMethodName            = "/wallet.WalletService/GetActiveHolds"
+	WalletService_GetTransactions_FullMethodName           = "/wallet.WalletService/GetTransactions"
+	WalletService_GetPlatformWallet_FullMethodName         = "/wallet.WalletService/GetPlatformWallet"
+	WalletService_SellerPayout_FullMethodName              = "/wallet.WalletService/SellerPayout"
+	WalletService_PlatformFee_FullMethodName               = "/wallet.WalletService/PlatformFee"
+	WalletService_GetTotalByTransactionType_FullMethodName = "/wallet.WalletService/GetTotalByTransactionType"
 )
 
 // WalletServiceClient is the client API for WalletService service.
@@ -41,6 +44,9 @@ type WalletServiceClient interface {
 	GetActiveHolds(ctx context.Context, in *GetActiveHoldsRequest, opts ...grpc.CallOption) (*GetActiveHoldsResponse, error)
 	GetTransactions(ctx context.Context, in *GetTransactionsRequest, opts ...grpc.CallOption) (*GetTransactionsResponse, error)
 	GetPlatformWallet(ctx context.Context, in *GetPlatformWalletRequest, opts ...grpc.CallOption) (*GetWalletResponse, error)
+	SellerPayout(ctx context.Context, in *SellerPayoutRequest, opts ...grpc.CallOption) (*SellerPayoutResponse, error)
+	PlatformFee(ctx context.Context, in *PlatformFeeRequest, opts ...grpc.CallOption) (*PlatformFeeResponse, error)
+	GetTotalByTransactionType(ctx context.Context, in *GetTotalByTransactionTypeRequest, opts ...grpc.CallOption) (*GetTotalByTransactionTypeResponse, error)
 }
 
 type walletServiceClient struct {
@@ -131,6 +137,36 @@ func (c *walletServiceClient) GetPlatformWallet(ctx context.Context, in *GetPlat
 	return out, nil
 }
 
+func (c *walletServiceClient) SellerPayout(ctx context.Context, in *SellerPayoutRequest, opts ...grpc.CallOption) (*SellerPayoutResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SellerPayoutResponse)
+	err := c.cc.Invoke(ctx, WalletService_SellerPayout_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *walletServiceClient) PlatformFee(ctx context.Context, in *PlatformFeeRequest, opts ...grpc.CallOption) (*PlatformFeeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlatformFeeResponse)
+	err := c.cc.Invoke(ctx, WalletService_PlatformFee_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *walletServiceClient) GetTotalByTransactionType(ctx context.Context, in *GetTotalByTransactionTypeRequest, opts ...grpc.CallOption) (*GetTotalByTransactionTypeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTotalByTransactionTypeResponse)
+	err := c.cc.Invoke(ctx, WalletService_GetTotalByTransactionType_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // WalletServiceServer is the server API for WalletService service.
 // All implementations must embed UnimplementedWalletServiceServer
 // for forward compatibility.
@@ -143,6 +179,9 @@ type WalletServiceServer interface {
 	GetActiveHolds(context.Context, *GetActiveHoldsRequest) (*GetActiveHoldsResponse, error)
 	GetTransactions(context.Context, *GetTransactionsRequest) (*GetTransactionsResponse, error)
 	GetPlatformWallet(context.Context, *GetPlatformWalletRequest) (*GetWalletResponse, error)
+	SellerPayout(context.Context, *SellerPayoutRequest) (*SellerPayoutResponse, error)
+	PlatformFee(context.Context, *PlatformFeeRequest) (*PlatformFeeResponse, error)
+	GetTotalByTransactionType(context.Context, *GetTotalByTransactionTypeRequest) (*GetTotalByTransactionTypeResponse, error)
 	mustEmbedUnimplementedWalletServiceServer()
 }
 
@@ -176,6 +215,15 @@ func (UnimplementedWalletServiceServer) GetTransactions(context.Context, *GetTra
 }
 func (UnimplementedWalletServiceServer) GetPlatformWallet(context.Context, *GetPlatformWalletRequest) (*GetWalletResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPlatformWallet not implemented")
+}
+func (UnimplementedWalletServiceServer) SellerPayout(context.Context, *SellerPayoutRequest) (*SellerPayoutResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SellerPayout not implemented")
+}
+func (UnimplementedWalletServiceServer) PlatformFee(context.Context, *PlatformFeeRequest) (*PlatformFeeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PlatformFee not implemented")
+}
+func (UnimplementedWalletServiceServer) GetTotalByTransactionType(context.Context, *GetTotalByTransactionTypeRequest) (*GetTotalByTransactionTypeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTotalByTransactionType not implemented")
 }
 func (UnimplementedWalletServiceServer) mustEmbedUnimplementedWalletServiceServer() {}
 func (UnimplementedWalletServiceServer) testEmbeddedByValue()                       {}
@@ -342,6 +390,60 @@ func _WalletService_GetPlatformWallet_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WalletService_SellerPayout_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SellerPayoutRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WalletServiceServer).SellerPayout(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WalletService_SellerPayout_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WalletServiceServer).SellerPayout(ctx, req.(*SellerPayoutRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WalletService_PlatformFee_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PlatformFeeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WalletServiceServer).PlatformFee(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WalletService_PlatformFee_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WalletServiceServer).PlatformFee(ctx, req.(*PlatformFeeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WalletService_GetTotalByTransactionType_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTotalByTransactionTypeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WalletServiceServer).GetTotalByTransactionType(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WalletService_GetTotalByTransactionType_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WalletServiceServer).GetTotalByTransactionType(ctx, req.(*GetTotalByTransactionTypeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // WalletService_ServiceDesc is the grpc.ServiceDesc for WalletService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -380,6 +482,18 @@ var WalletService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPlatformWallet",
 			Handler:    _WalletService_GetPlatformWallet_Handler,
+		},
+		{
+			MethodName: "SellerPayout",
+			Handler:    _WalletService_SellerPayout_Handler,
+		},
+		{
+			MethodName: "PlatformFee",
+			Handler:    _WalletService_PlatformFee_Handler,
+		},
+		{
+			MethodName: "GetTotalByTransactionType",
+			Handler:    _WalletService_GetTotalByTransactionType_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -3,28 +3,49 @@ import { Link } from "react-router-dom";
 
 export default function Footer() {
   return (
-    <footer className="mt-auto border-t border-[#E2E2E5] bg-[#FFFFFF] py-8 font-body text-xs text-[#6F7976]">
-      <div className="mx-auto flex max-w-[1280px] flex-col md:flex-row items-center justify-between gap-4 px-6">
-        <div className="flex items-center gap-2">
-          <div className="flex h-6 w-6 items-center justify-center rounded bg-[#00453D] font-heading text-white font-bold text-xs">
-            P
+    <footer className="mt-auto border-t border-[#E2E8F0] bg-[#FFFFFF] py-8 font-body text-xs text-[#64748B]">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 space-y-6">
+        {/* Top Section */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span className="font-heading font-extrabold text-[#0B1C30] text-sm tracking-tight uppercase">
+              PRICEFLOW
+            </span>
+            <p className="mt-1 text-xs text-[#64748B]">
+              Real-time auctions. Transparent price discovery.
+            </p>
           </div>
-          <span className="font-heading font-semibold text-[#0B1C30]">PriceFlow</span>
-          <span>&copy; {new Date().getFullYear()} Bid Gateway Engine</span>
+
+          <nav className="flex flex-wrap items-center gap-6 text-xs font-medium text-[#0B1C30]">
+            <Link to="/auctions" className="hover:text-[#00453D] transition-colors">
+              Auctions
+            </Link>
+            <a href="/#how-it-works" className="hover:text-[#00453D] transition-colors">
+              How It Works
+            </a>
+            <Link to="/login" className="hover:text-[#00453D] transition-colors">
+              Login
+            </Link>
+            <Link to="/signup" className="hover:text-[#00453D] transition-colors">
+              Create Account
+            </Link>
+          </nav>
         </div>
 
-        <div className="flex flex-wrap items-center gap-6 text-[#5D5E61]">
-          <Link to="/" className="hover:text-[#00453D] transition-colors">Dashboard</Link>
-          <Link to="/auctions" className="hover:text-[#00453D] transition-colors">Auctions</Link>
-          <Link to="/matches" className="hover:text-[#00453D] transition-colors">Matches</Link>
-          <Link to="/settings" className="hover:text-[#00453D] transition-colors">Settings</Link>
-        </div>
+        {/* Divider */}
+        <div className="border-t border-[#E2E8F0]" />
 
-        <div className="flex items-center gap-2 font-mono text-[11px] text-[#005F54] bg-[#EFF4FF] px-3 py-1 rounded-md border border-[#E2E2E5]">
-          <span className="h-2 w-2 rounded-full bg-[#005F54] animate-pulse"></span>
-          Gateway Connected (http://localhost:8081)
+        {/* Bottom Section */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-[11px] text-[#94A3B8]">
+          <div>
+            &copy; 2026 PriceFlow Inc. All rights reserved.
+          </div>
+          <div className="font-bold tracking-widest text-[#64748B] uppercase text-[10px]">
+            INSTITUTIONAL GRADE BIDDING
+          </div>
         </div>
       </div>
     </footer>
   );
 }
+

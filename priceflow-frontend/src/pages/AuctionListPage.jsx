@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { getAuctions, getUpcomingAuctions } from "../api/auctions";
+import { useAuth } from "../hooks/useAuth";
 import AuctionFilterBar from "../components/auction/AuctionFilterBar";
 import AuctionCard from "../components/auction/AuctionCard";
 import StatusBadge from "../components/ui/StatusBadge";
-import { ArrowRightIcon } from "../components/ui/icons";
-import { toDate, formatDate, formatCurrency, shortId } from "../utils/formatters";
+import { ArrowRightIcon, PackageIcon, PlusIcon } from "../components/ui/icons";
+import { toDate, formatDate, formatCurrency } from "../utils/formatters";
 
-function TableThumbnail({ src, title, id }) {
+function TableThumbnail({ src, title }) {
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -17,7 +18,7 @@ function TableThumbnail({ src, title, id }) {
   const showImage = Boolean(src) && !error;
 
   return (
-    <div className="h-10 w-10 shrink-0 overflow-hidden rounded bg-gradient-to-br from-[#00453D] to-[#0B1C30] flex items-center justify-center text-white text-[10px] font-bold font-mono">
+    <div className="h-10 w-10 shrink-0 overflow-hidden rounded bg-gradient-to-br from-[#00453D] to-[#0B1C30] flex items-center justify-center text-white text-[10px] font-bold">
       {showImage ? (
         <img
           src={src}
@@ -26,13 +27,17 @@ function TableThumbnail({ src, title, id }) {
           className="h-full w-full object-cover"
         />
       ) : (
-        <span>#{shortId(id, 3)}</span>
+        <PackageIcon width={16} height={16} className="text-white/80" />
       )}
     </div>
   );
 }
 
-export default function AuctionListPage() {
+export default function AuctionListPage({ isMyAuctionsOnly = false }) {
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const isMyAuctions = isMyAuctionsOnly || searchParams.get("tab") === "my";
+
   const [auctions, setAuctions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -42,8 +47,10 @@ export default function AuctionListPage() {
   const [sortBy, setSortBy] = useState("newest");
   const [viewMode, setViewMode] = useState("grid");
 
+  const currentUserId = user?.id || user?.user_id;
+
   const targetEndpoint =
-    activeStatus === "SCHEDULED" ? "upcoming" : "all";
+    !isMyAuctions && activeStatus === "SCHEDULED" ? "upcoming" : "all";
 
   useEffect(() => {
     let cancelled = false;
@@ -79,11 +86,20 @@ export default function AuctionListPage() {
     };
   }, [targetEndpoint]);
 
+  // Base list of auctions for the user if in "My Auctions" mode
+  const userCreatedAuctions = useMemo(() => {
+    if (!isMyAuctions) return auctions;
+    if (!currentUserId) return [];
+    return auctions.filter(
+      (a) => a.seller_id && String(a.seller_id) === String(currentUserId)
+    );
+  }, [auctions, isMyAuctions, currentUserId]);
+
   const filteredAuctions = useMemo(() => {
-    let result = auctions;
+    let result = isMyAuctions ? userCreatedAuctions : auctions;
 
     if (activeStatus !== "ALL") {
-      result = result.filter((a) => a.status === activeStatus);
+      result = result.filter((a) => (a.status || "").toUpperCase() === activeStatus);
     }
 
     const query = search.trim().toLowerCase();
@@ -129,7 +145,7 @@ export default function AuctionListPage() {
     }
 
     return sorted;
-  }, [auctions, activeStatus, search, sortBy]);
+  }, [auctions, userCreatedAuctions, isMyAuctions, activeStatus, search, sortBy]);
 
   const hasActiveFilters =
     activeStatus !== "ALL" ||
@@ -145,30 +161,60 @@ export default function AuctionListPage() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="font-heading text-3xl font-extrabold text-[#0B1C30]">
-          Auction Explorer
-        </h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-heading text-3xl font-extrabold text-[#0B1C30]">
+            {isMyAuctions ? "My Auctions" : "Auction Explorer"}
+          </h1>
 
-        <p className="font-body text-sm text-[#5D5E61] mt-1">
-          Browse, filter, and track live, upcoming, and closed auctions in
-          real time.
-        </p>
+          <p className="font-body text-sm text-[#5D5E61] mt-1">
+            {isMyAuctions
+              ? "Manage, track, and monitor all auctions created by your account."
+              : "Browse, filter, and track live, upcoming, and closed auctions in real time."}
+          </p>
+        </div>
+
+        {isMyAuctions && (
+          <Link
+            to="/create-auction"
+            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-md bg-[#00453D] px-4 py-2 font-body text-xs font-semibold text-white shadow-xs hover:bg-[#003730] transition-colors"
+          >
+            <PlusIcon width={14} height={14} />
+            Create Auction
+          </Link>
+        )}
       </div>
 
+      {/* Unauthenticated view for My Auctions */}
+      {isMyAuctions && !user && !loading && (
+        <div className="rounded-lg border border-[#BEC9C5] bg-[#EFF4FF] p-8 text-center space-y-3 font-body">
+          <p className="text-sm font-semibold text-[#0B1C30]">
+            Sign in to view and manage your created auctions.
+          </p>
+          <Link
+            to="/login"
+            className="inline-flex items-center rounded-md bg-[#00453D] px-4 py-2 text-xs font-bold text-white hover:bg-[#003730] transition-colors"
+          >
+            Sign In Now
+          </Link>
+        </div>
+      )}
+
       {/* Filter Bar */}
-      <AuctionFilterBar
-        search={search}
-        onSearchChange={setSearch}
-        activeStatus={activeStatus}
-        onStatusChange={setActiveStatus}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        onClearFilters={handleClearFilters}
-        hasActiveFilters={hasActiveFilters}
-      />
+      {(!isMyAuctions || user) && (
+        <AuctionFilterBar
+          search={search}
+          onSearchChange={setSearch}
+          activeStatus={activeStatus}
+          onStatusChange={setActiveStatus}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          onClearFilters={handleClearFilters}
+          hasActiveFilters={hasActiveFilters}
+        />
+      )}
 
       {/* Loading state */}
       {loading && (
@@ -176,7 +222,7 @@ export default function AuctionListPage() {
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-[#00453D] border-t-transparent"></div>
 
           <p className="text-xs">
-            Loading auctions from Gateway…
+            {isMyAuctions ? "Loading your auctions…" : "Loading auctions from Gateway…"}
           </p>
         </div>
       )}
@@ -185,7 +231,7 @@ export default function AuctionListPage() {
       {!loading && error && (
         <div className="rounded-lg border border-[#BEC9C5] bg-rose-50 p-8 text-center space-y-4">
           <p className="font-body text-sm font-semibold text-[#BA1A1A]">
-            Unable to connect to Gateway at http://localhost:8081.
+            Unable to connect to Gateway.
           </p>
 
           <button
@@ -198,154 +244,157 @@ export default function AuctionListPage() {
         </div>
       )}
 
-      {/* Empty state */}
-      {!loading &&
-        !error &&
-        filteredAuctions.length === 0 && (
-          <div className="rounded-lg border border-dashed border-[#BEC9C5] bg-[#FFFFFF] p-12 text-center text-[#5D5E61] space-y-3">
-            <p className="font-body text-base font-semibold text-[#0B1C30]">
-              {auctions.length === 0
-                ? "No auctions found in database."
-                : "No auctions match your selected status or search filter."}
-            </p>
+      {/* Empty states */}
+      {!loading && !error && (
+        <>
+          {/* My Auctions - User has created 0 auctions */}
+          {isMyAuctions && user && userCreatedAuctions.length === 0 && (
+            <div className="rounded-lg border border-dashed border-[#BEC9C5] bg-[#FFFFFF] p-12 text-center text-[#5D5E61] space-y-3">
+              <p className="font-body text-base font-semibold text-[#0B1C30]">
+                No auctions yet
+              </p>
+              <p className="font-body text-xs text-[#6F7976]">
+                Create your first auction and start selling.
+              </p>
+              <div className="pt-2">
+                <Link
+                  to="/create-auction"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#00453D] px-4 py-2 font-body text-xs font-semibold text-white hover:bg-[#003730] transition-colors"
+                >
+                  <PlusIcon width={14} height={14} />
+                  Create Auction
+                </Link>
+              </div>
+            </div>
+          )}
 
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleClearFilters}
-                className="font-body text-xs font-bold text-[#005F54] underline hover:text-[#00453D]"
-              >
-                Clear Filters
-              </button>
-            )}
-          </div>
-        )}
+          {/* My Auctions - User has auctions, but filter matches 0 */}
+          {isMyAuctions && user && userCreatedAuctions.length > 0 && filteredAuctions.length === 0 && (
+            <div className="rounded-lg border border-dashed border-[#BEC9C5] bg-[#FFFFFF] p-12 text-center text-[#5D5E61] space-y-3">
+              <p className="font-body text-base font-semibold text-[#0B1C30]">
+                No auctions match your selected status or search filter.
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="font-body text-xs font-bold text-[#005F54] underline hover:text-[#00453D]"
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* General Explorer - 0 auctions found */}
+          {!isMyAuctions && filteredAuctions.length === 0 && (
+            <div className="rounded-lg border border-dashed border-[#BEC9C5] bg-[#FFFFFF] p-12 text-center text-[#5D5E61] space-y-3">
+              <p className="font-body text-base font-semibold text-[#0B1C30]">
+                {auctions.length === 0
+                  ? "No auctions found in database."
+                  : "No auctions match your selected status or search filter."}
+              </p>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="font-body text-xs font-bold text-[#005F54] underline hover:text-[#00453D]"
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
 
       {/* View Modes */}
-      {!loading &&
-        !error &&
-        filteredAuctions.length > 0 && (
-          <>
-            {/* Grid View */}
-            {viewMode === "grid" ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredAuctions.map((auction) => (
-                  <AuctionCard
-                    key={auction.id}
-                    auction={auction}
-                  />
-                ))}
-              </div>
-            ) : (
-              /* List View */
-              <div className="overflow-x-auto rounded-lg border border-[#E2E2E5] bg-[#FFFFFF] shadow-sm">
-                <table className="w-full text-left font-body text-xs text-[#3F4946]">
-                  <thead className="bg-[#F8F9FF] text-[#6F7976] uppercase tracking-wider font-mono border-b border-[#E2E2E5]">
-                    <tr>
-                      <th className="px-4 py-3.5">
-                        Auction
-                      </th>
+      {!loading && !error && filteredAuctions.length > 0 && (
+        <>
+          {/* Grid View */}
+          {viewMode === "grid" ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredAuctions.map((auction) => (
+                <AuctionCard key={auction.id} auction={auction} />
+              ))}
+            </div>
+          ) : (
+            /* List View */
+            <div className="overflow-x-auto rounded-lg border border-[#E2E2E5] bg-[#FFFFFF] shadow-sm">
+              <table className="w-full text-left font-body text-xs text-[#3F4946]">
+                <thead className="bg-[#F8F9FF] text-[#6F7976] uppercase tracking-wider font-mono border-b border-[#E2E2E5]">
+                  <tr>
+                    <th className="px-4 py-3.5">Auction</th>
+                    <th className="px-4 py-3.5">Starting Price</th>
+                    <th className="px-4 py-3.5">Seller</th>
+                    <th className="px-4 py-3.5">Start Date</th>
+                    <th className="px-4 py-3.5">Closing Date</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5 text-right">Action</th>
+                  </tr>
+                </thead>
 
-                      <th className="px-4 py-3.5">
-                        Starting Price
-                      </th>
-
-                      <th className="px-4 py-3.5">
-                        Seller ID
-                      </th>
-
-                      <th className="px-4 py-3.5">
-                        Start Date
-                      </th>
-
-                      <th className="px-4 py-3.5">
-                        Closing Date
-                      </th>
-
-                      <th className="px-4 py-3.5">
-                        Status
-                      </th>
-
-                      <th className="px-4 py-3.5 text-right">
-                        Action
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody className="divide-y divide-[#E2E2E5] font-mono">
-                    {filteredAuctions.map((a) => (
-                      <tr
-                        key={a.id}
-                        className="hover:bg-[#EFF4FF] transition-colors"
-                      >
-                        {/* Auction Thumbnail & Title */}
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-3">
-                            <TableThumbnail
-                              src={a.image_url}
-                              title={a.title}
-                              id={a.id}
-                            />
-
-                            <div>
-                              <div className="font-body font-bold text-[#0B1C30]">
-                                {a.title ||
-                                  `Auction #${shortId(a.id, 8)}`}
-                              </div>
-
-                              <div className="font-mono text-[10px] text-[#6F7976] mt-0.5">
-                                #{shortId(a.id, 8)}
-                              </div>
+                <tbody className="divide-y divide-[#E2E2E5] font-mono">
+                  {filteredAuctions.map((a) => (
+                    <tr key={a.id} className="hover:bg-[#EFF4FF] transition-colors">
+                      {/* Auction Thumbnail & Title */}
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-3">
+                          <TableThumbnail src={a.image_url} title={a.title} />
+                          <div>
+                            <div className="font-body font-bold text-[#0B1C30]">
+                              {a.title || "Marketplace Auction"}
                             </div>
                           </div>
-                        </td>
+                        </div>
+                      </td>
 
-                        {/* Starting Price */}
-                        <td className="px-4 py-4 font-mono font-bold text-[#00453D]">
-                          {formatCurrency(a.starting_price)}
-                        </td>
+                      {/* Starting Price */}
+                      <td className="px-4 py-4 font-mono font-bold text-[#00453D]">
+                        {formatCurrency(a.starting_price)}
+                      </td>
 
-                        {/* Seller */}
-                        <td className="px-4 py-4 text-[#5D5E61]">
-                          {shortId(a.seller_id, 8)}
-                        </td>
+                      {/* Seller */}
+                      <td className="px-4 py-4 font-body text-[#5D5E61]">
+                        {a.seller_username
+                          ? (a.seller_username.startsWith("@") ? a.seller_username : `@${a.seller_username}`)
+                          : a.seller_name || "Verified Seller"}
+                      </td>
 
-                        {/* Start Date */}
-                        <td className="px-4 py-4 text-[#3F4946] font-body">
-                          {formatDate(a.start_at)}
-                        </td>
+                      {/* Start Date */}
+                      <td className="px-4 py-4 text-[#3F4946] font-body">
+                        {formatDate(a.start_at)}
+                      </td>
 
-                        {/* Closing Date */}
-                        <td className="px-4 py-4 text-[#3F4946] font-body">
-                          {formatDate(a.closes_at)}
-                        </td>
+                      {/* Closing Date */}
+                      <td className="px-4 py-4 text-[#3F4946] font-body">
+                        {formatDate(a.closes_at)}
+                      </td>
 
-                        {/* Status */}
-                        <td className="px-4 py-4 font-body">
-                          <StatusBadge status={a.status} />
-                        </td>
+                      {/* Status */}
+                      <td className="px-4 py-4 font-body">
+                        <StatusBadge status={a.status} />
+                      </td>
 
-                        {/* Action */}
-                        <td className="px-4 py-4 text-right font-body">
-                          <Link
-                            to={`/auctions/${a.id}`}
-                            className="inline-flex items-center gap-1 rounded-md bg-[#00453D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#005F54] transition-colors"
-                          >
-                            View
-                            <ArrowRightIcon
-                              width={12}
-                              height={12}
-                            />
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
-        )}
+                      {/* Action */}
+                      <td className="px-4 py-4 text-right font-body">
+                        <Link
+                          to={`/auctions/${a.id}`}
+                          className="inline-flex items-center gap-1 rounded-md bg-[#00453D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#005F54] transition-colors"
+                        >
+                          View
+                          <ArrowRightIcon width={12} height={12} />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

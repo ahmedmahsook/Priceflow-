@@ -61,13 +61,25 @@ export default function SettingsPage() {
           <div className="space-y-4 max-w-md">
             <div>
               <label className="block text-xs font-semibold text-[#0B1C30] mb-1">
-                Account ID
+                Name
               </label>
               <input
                 type="text"
                 disabled
-                value={user?.id || "Not logged in"}
-                className="w-full rounded-md border border-[#BEC9C5] bg-[#F8F9FF] px-3.5 py-2 font-mono text-xs text-[#5D5E61]"
+                value={user?.name || "—"}
+                className="w-full rounded-md border border-[#BEC9C5] bg-[#F8F9FF] px-3.5 py-2 font-body text-xs font-medium text-[#0B1C30]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#0B1C30] mb-1">
+                Username
+              </label>
+              <input
+                type="text"
+                disabled
+                value={user?.username ? (user.username.startsWith("@") ? user.username : `@${user.username}`) : "—"}
+                className="w-full rounded-md border border-[#BEC9C5] bg-[#F8F9FF] px-3.5 py-2 font-body text-xs font-medium text-[#00453D]"
               />
             </div>
 
@@ -78,8 +90,8 @@ export default function SettingsPage() {
               <input
                 type="email"
                 disabled
-                value={user?.email || "guest@priceflow.io"}
-                className="w-full rounded-md border border-[#BEC9C5] bg-[#F8F9FF] px-3.5 py-2 font-mono text-xs text-[#0B1C30]"
+                value={user?.email || "—"}
+                className="w-full rounded-md border border-[#BEC9C5] bg-[#F8F9FF] px-3.5 py-2 font-body text-xs text-[#0B1C30]"
               />
             </div>
 
@@ -90,10 +102,16 @@ export default function SettingsPage() {
               <input
                 type="text"
                 disabled
-                value={user?.role || "USER"}
+                value={user?.role || (user?.is_admin ? "ADMIN" : "USER")}
                 className="w-full rounded-md border border-[#BEC9C5] bg-[#F8F9FF] px-3.5 py-2 font-mono text-xs font-bold text-[#00453D]"
               />
             </div>
+
+            {user?.id && (
+              <div className="pt-2 text-[11px] font-mono text-[#6F7976]">
+                Account Reference: <span className="select-all">{user.id}</span>
+              </div>
+            )}
           </div>
 
           <div className="pt-4 border-t border-[#E2E2E5]">

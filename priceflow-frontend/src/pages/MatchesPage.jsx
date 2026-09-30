@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMatches } from "../api/auctions";
 import { ArrowRightIcon } from "../components/ui/icons";
-import { formatDate, shortId } from "../utils/formatters";
+import { formatDate, formatCurrency, shortId } from "../utils/formatters";
 
 export default function MatchesPage() {
   const [matches, setMatches] = useState([]);
@@ -93,30 +93,26 @@ export default function MatchesPage() {
           <table className="w-full text-left font-body text-xs text-[#3F4946]">
             <thead className="bg-[#F8F9FF] text-[#6F7976] uppercase tracking-wider font-mono border-b border-[#E2E2E5]">
               <tr>
-                <th className="px-4 py-3.5">Match ID</th>
-                <th className="px-4 py-3.5">Item / Auction ID</th>
-                <th className="px-4 py-3.5">Winning Bid ID</th>
+                <th className="px-4 py-3.5">Auction Item</th>
+                <th className="px-4 py-3.5">Matched Price</th>
                 <th className="px-4 py-3.5">Execution Time</th>
-                <th className="px-4 py-3.5 text-right">View</th>
+                <th className="px-4 py-3.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E2E5] font-mono">
               {matches.map((m, idx) => {
                 const matchId = m.match_id || m.id || `M-${idx + 1}`;
                 const itemId = m.item_id || m.auction_id || "—";
-                const bidId = m.winning_bid_id || "—";
                 const time = formatDate(m.matched_at);
+                const title = m.title || m.auction_title || "Matched Auction Trade";
 
                 return (
                   <tr key={matchId} className="hover:bg-[#EFF4FF] transition-colors">
-                    <td className="px-4 py-4 font-bold text-[#0B1C30]">
-                      #{shortId(matchId, 8)}
+                    <td className="px-4 py-4 font-body font-bold text-[#0B1C30]">
+                      {title}
                     </td>
-                    <td className="px-4 py-4 text-[#3F4946]">
-                      #{shortId(itemId, 8)}
-                    </td>
-                    <td className="px-4 py-4 text-[#5D5E61]">
-                      {shortId(bidId, 8)}
+                    <td className="px-4 py-4 font-bold text-[#00453D]">
+                      {formatCurrency(m.price)}
                     </td>
                     <td className="px-4 py-4 font-body text-[#3F4946]">
                       {time}
@@ -127,7 +123,7 @@ export default function MatchesPage() {
                           to={`/auctions/${itemId}`}
                           className="inline-flex items-center gap-1 rounded bg-[#00453D] px-2.5 py-1 text-xs font-semibold text-white"
                         >
-                          Auction <ArrowRightIcon width={12} height={12} />
+                          View Listing <ArrowRightIcon width={12} height={12} />
                         </Link>
                       ) : (
                         <span className="text-[#6F7976]">—</span>

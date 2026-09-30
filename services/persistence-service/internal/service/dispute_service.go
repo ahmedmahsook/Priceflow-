@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
+	pb "github.com/ahmedmahsook/priceflow/proto/gen"
 	"github.com/ahmedmahsook/priceflow/services/persistence-service/internal/model"
 	"github.com/ahmedmahsook/priceflow/services/persistence-service/internal/repository"
 	"github.com/google/uuid"
@@ -18,20 +20,33 @@ type DisputeEscrowClient interface {
 }
 
 type DisputeService struct {
-	repo         *repository.DisputeRepository
-	orderRepo    *repository.OrderRepository
-	escrowClient DisputeEscrowClient
+	repo               *repository.DisputeRepository
+	orderService       *OrderService
+	escrowClient       DisputeEscrowClient
+	notificationClient pb.NotificationServiceClient
 }
 
-func NewDisputeService(repo *repository.DisputeRepository, orderRepo *repository.OrderRepository, escrowClient DisputeEscrowClient) *DisputeService {
+func NewDisputeService(
+	repo *repository.DisputeRepository,
+	orderService *OrderService,
+	escrowClient DisputeEscrowClient,
+	notificationClient pb.NotificationServiceClient,
+) *DisputeService {
 	return &DisputeService{
-		repo:         repo,
-		orderRepo:    orderRepo,
-		escrowClient: escrowClient,
+		repo:               repo,
+		orderService:       orderService,
+		escrowClient:       escrowClient,
+		notificationClient: notificationClient,
 	}
 }
 
-func (s *DisputeService) CreateDispute(ctx context.Context, orderID string, buyerID string, reason string, description string) (*model.Dispute, error) {
+func (s *DisputeService) CreateDispute(
+	ctx context.Context,
+	orderID string,
+	buyerID string,
+	reason string,
+	description string,
+) (*model.Dispute, error) {
 	if orderID == "" {
 		return nil, fmt.Errorf("order id is required")
 	}
@@ -48,7 +63,7 @@ func (s *DisputeService) CreateDispute(ctx context.Context, orderID string, buye
 		return nil, fmt.Errorf("description is required")
 	}
 
-	order, err := s.orderRepo.GetOrderByID(ctx, orderID)
+	order, err := s.orderService.GetOrder(ctx, orderID, buyerID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("order not found")
@@ -62,7 +77,9 @@ func (s *DisputeService) CreateDispute(ctx context.Context, orderID string, buye
 	}
 
 	if order.Status != model.OrderStatusDelivered {
-		return nil, fmt.Errorf("dispute can only be created for delivered orders")
+		return nil, fmt.Errorf(
+			"dispute can only be created for delivered orders",
+		)
 	}
 
 	existing, err := s.repo.GetDisputeByOrderID(ctx, orderID)
@@ -78,13 +95,23 @@ func (s *DisputeService) CreateDispute(ctx context.Context, orderID string, buye
 		return nil, fmt.Errorf("escrow client is unavailable")
 	}
 
-	escrowID, err := s.escrowClient.GetEscrowIDByAuctionID(ctx, order.AuctionID)
+	escrowID, err := s.escrowClient.GetEscrowIDByAuctionID(
+		ctx,
+		order.AuctionID,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to find escrow: %w", err)
 	}
 
-	if err := s.escrowClient.TransitionStatus(ctx, escrowID, "DISPUTED"); err != nil {
-		return nil, fmt.Errorf("failed to move escrow to DISPUTED: %w", err)
+	if err := s.escrowClient.TransitionStatus(
+		ctx,
+		escrowID,
+		"DISPUTED",
+	); err != nil {
+		return nil, fmt.Errorf(
+			"failed to move escrow to DISPUTED: %w",
+			err,
+		)
 	}
 
 	dispute := &model.Dispute{
@@ -99,13 +126,19 @@ func (s *DisputeService) CreateDispute(ctx context.Context, orderID string, buye
 	}
 
 	if err := s.repo.CreateDispute(ctx, dispute); err != nil {
-		return nil, fmt.Errorf("failed to create dispute: %w", err)
+		return nil, fmt.Errorf(
+			"failed to create dispute: %w",
+			err,
+		)
 	}
 
 	return s.repo.GetDisputeByID(ctx, dispute.DisputeID)
 }
 
-func (s *DisputeService) GetDispute(ctx context.Context, disputeID string) (*model.Dispute, error) {
+func (s *DisputeService) GetDispute(
+	ctx context.Context,
+	disputeID string,
+) (*model.Dispute, error) {
 	if disputeID == "" {
 		return nil, fmt.Errorf("dispute id is required")
 	}
@@ -122,7 +155,10 @@ func (s *DisputeService) GetDispute(ctx context.Context, disputeID string) (*mod
 	return dispute, nil
 }
 
-func (s *DisputeService) GetDisputeByOrderID(ctx context.Context, orderID string) (*model.Dispute, error) {
+func (s *DisputeService) GetDisputeByOrderID(
+	ctx context.Context,
+	orderID string,
+) (*model.Dispute, error) {
 	if orderID == "" {
 		return nil, fmt.Errorf("order id is required")
 	}
@@ -139,7 +175,11 @@ func (s *DisputeService) GetDisputeByOrderID(ctx context.Context, orderID string
 	return dispute, nil
 }
 
-func (s *DisputeService) UpdateDisputeStatus(ctx context.Context, disputeID string, newStatus model.DisputeStatus) (*model.Dispute, error) {
+func (s *DisputeService) UpdateDisputeStatus(
+	ctx context.Context,
+	disputeID string,
+	newStatus model.DisputeStatus,
+) (*model.Dispute, error) {
 	if disputeID == "" {
 		return nil, fmt.Errorf("dispute id is required")
 	}
@@ -164,7 +204,10 @@ func (s *DisputeService) UpdateDisputeStatus(ctx context.Context, disputeID stri
 		return nil, err
 	}
 
-	if !isValidDisputeStatusTransition(dispute.Status, newStatus) {
+	if !isValidDisputeStatusTransition(
+		dispute.Status,
+		newStatus,
+	) {
 		return nil, fmt.Errorf(
 			"invalid dispute status transition: %s -> %s",
 			dispute.Status,
@@ -172,14 +215,24 @@ func (s *DisputeService) UpdateDisputeStatus(ctx context.Context, disputeID stri
 		)
 	}
 
-	if err := s.repo.UpdateStatus(ctx, disputeID, newStatus); err != nil {
+	if err := s.repo.UpdateStatus(
+		ctx,
+		disputeID,
+		newStatus,
+	); err != nil {
 		return nil, err
 	}
 
 	return s.repo.GetDisputeByID(ctx, disputeID)
 }
 
-func (s *DisputeService) ResolveDispute(ctx context.Context, disputeID string, status model.DisputeStatus, resolution string, resolvedBy string) (*model.Dispute, error) {
+func (s *DisputeService) ResolveDispute(
+	ctx context.Context,
+	disputeID string,
+	status model.DisputeStatus,
+	resolution string,
+	resolvedBy string,
+) (*model.Dispute, error) {
 	if disputeID == "" {
 		return nil, fmt.Errorf("dispute id is required")
 	}
@@ -194,7 +247,10 @@ func (s *DisputeService) ResolveDispute(ctx context.Context, disputeID string, s
 
 	if status != model.DisputeStatusResolvedRefund &&
 		status != model.DisputeStatusResolvedSeller {
-		return nil, fmt.Errorf("invalid resolution status: %s", status)
+		return nil, fmt.Errorf(
+			"invalid resolution status: %s",
+			status,
+		)
 	}
 
 	dispute, err := s.repo.GetDisputeByID(ctx, disputeID)
@@ -221,20 +277,50 @@ func (s *DisputeService) ResolveDispute(ctx context.Context, disputeID string, s
 		return nil, fmt.Errorf("escrow client is unavailable")
 	}
 
-	escrowID, err := s.escrowClient.GetEscrowIDByAuctionID(ctx, dispute.AuctionID)
+	escrowID, err := s.escrowClient.GetEscrowIDByAuctionID(
+		ctx,
+		dispute.AuctionID,
+	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to find escrow: %w", err)
+		return nil, fmt.Errorf(
+			"failed to find escrow: %w",
+			err,
+		)
 	}
 
 	switch status {
 	case model.DisputeStatusResolvedRefund:
-		if err := s.escrowClient.TransitionStatus(ctx, escrowID, "REFUND_PENDING"); err != nil {
-			return nil, fmt.Errorf("failed to move escrow to REFUND_PENDING: %w", err)
+		if err := s.escrowClient.TransitionStatus(
+			ctx,
+			escrowID,
+			"REFUND_PENDING",
+		); err != nil {
+			return nil, fmt.Errorf(
+				"failed to move escrow to REFUND_PENDING: %w",
+				err,
+			)
+		}
+
+		if _, err := s.orderService.RefundOrder(
+			ctx,
+			dispute.OrderID,
+		); err != nil {
+			return nil, fmt.Errorf(
+				"failed to refund order: %w",
+				err,
+			)
 		}
 
 	case model.DisputeStatusResolvedSeller:
-		if err := s.escrowClient.TransitionStatus(ctx, escrowID, "SETTLEMENT_PENDING"); err != nil {
-			return nil, fmt.Errorf("failed to move escrow to SETTLEMENT_PENDING: %w", err)
+		if err := s.escrowClient.TransitionStatus(
+			ctx,
+			escrowID,
+			"SETTLEMENT_PENDING",
+		); err != nil {
+			return nil, fmt.Errorf(
+				"failed to move escrow to SETTLEMENT_PENDING: %w",
+				err,
+			)
 		}
 	}
 
@@ -251,10 +337,86 @@ func (s *DisputeService) ResolveDispute(ctx context.Context, disputeID string, s
 		return nil, err
 	}
 
-	return s.repo.GetDisputeByID(ctx, disputeID)
+	updated, err := s.repo.GetDisputeByID(
+		ctx,
+		disputeID,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	// Notify both buyer and seller after the dispute
+	// has been successfully resolved.
+	s.sendDisputeResolvedNotification(
+		ctx,
+		updated.BuyerID,
+		updated,
+	)
+
+	s.sendDisputeResolvedNotification(
+		ctx,
+		updated.SellerID,
+		updated,
+	)
+
+	return updated, nil
 }
 
-func isValidDisputeStatusTransition(current model.DisputeStatus, next model.DisputeStatus) bool {
+func (s *DisputeService) sendDisputeResolvedNotification(
+	ctx context.Context,
+	userID string,
+	dispute *model.Dispute,
+) {
+	if s.notificationClient == nil {
+		log.Printf(
+			"notification client unavailable for resolved dispute %s",
+			dispute.DisputeID,
+		)
+		return
+	}
+
+	var title string
+	var message string
+
+	switch dispute.Status {
+	case model.DisputeStatusResolvedRefund:
+		title = "Dispute resolved — refund approved"
+		message = "Your dispute has been resolved in favor of a refund."
+
+	case model.DisputeStatusResolvedSeller:
+		title = "Dispute resolved"
+		message = "Your dispute has been resolved in favor of the seller."
+
+	default:
+		title = "Dispute resolved"
+		message = "Your dispute has been resolved."
+	}
+
+	_, err := s.notificationClient.CreateNotification(
+		ctx,
+		&pb.CreateNotificationRequest{
+			UserId:        userID,
+			Type:          "DISPUTE_RESOLVED",
+			Title:         title,
+			Message:       message,
+			ReferenceType: "DISPUTE",
+			ReferenceId:   dispute.DisputeID,
+		},
+	)
+	if err != nil {
+		log.Printf(
+			"failed to create dispute resolved notification for user %s, dispute %s: %v",
+			userID,
+			dispute.DisputeID,
+			err,
+		)
+	}
+}
+
+func isValidDisputeStatusTransition(
+	current model.DisputeStatus,
+	next model.DisputeStatus,
+) bool {
 	switch current {
 	case model.DisputeStatusOpen:
 		return next == model.DisputeStatusUnderReview ||
@@ -273,6 +435,9 @@ func isValidDisputeStatusTransition(current model.DisputeStatus, next model.Disp
 		return false
 	}
 }
-func (s *DisputeService) ListDisputes(ctx context.Context) ([]*model.Dispute, error) {
+
+func (s *DisputeService) ListDisputes(
+	ctx context.Context,
+) ([]*model.Dispute, error) {
 	return s.repo.ListDisputes(ctx)
 }

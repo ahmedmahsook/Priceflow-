@@ -42,14 +42,13 @@ export const getMatch = (matchId) => {
   return client.get(`/matches/${matchId}`);
 };
 
-export const getAdminUsers = () => {
-  return client.get("/admin/users");
-};
-
-export const getAdminAuctions = () => {
-  return client.get("/admin/auctions");
-};
-
-export const cancelAdminAuction = (auctionId) => {
-  return client.post(`/admin/auctions/${auctionId}/cancel`);
-};
+export {
+  getAdminUsers,
+  getAdminAuctions,
+  getAdminAuction,
+  getAdminAuctionBids,
+  getAdminAuctionTimeline,
+  getAdminAuctionOrder,
+  getAdminAuctionEscrow,
+  cancelAdminAuction,
+} from "./admin";

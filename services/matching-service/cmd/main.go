@@ -41,6 +41,11 @@ func main() {
 		orderAddr = "localhost:50052"
 	}
 
+	notificationAddr := os.Getenv("NOTIFICATION_SERVICE_ADDR")
+	if notificationAddr == "" {
+		notificationAddr = "localhost:50057"
+	}
+
 	bidBookConn, err := grpc.NewClient(
 		bidBookAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -86,13 +91,23 @@ func main() {
 	}
 	defer orderConn.Close()
 
-matcher := service.NewMatcher(
-	pb.NewBidBookEngineClient(bidBookConn),
-	pb.NewPersistenceServiceClient(persistConn),
-	pb.NewEscrowServiceClient(escrowConn),
-	pb.NewWalletServiceClient(walletConn),
-	pb.NewOrderServiceClient(persistConn),
-)
+	notificationConn, err := grpc.NewClient(
+		notificationAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		log.Fatalf("failed to connect to notification service: %v", err)
+	}
+	defer notificationConn.Close()
+
+	matcher := service.NewMatcher(
+		pb.NewBidBookEngineClient(bidBookConn),
+		pb.NewPersistenceServiceClient(persistConn),
+		pb.NewEscrowServiceClient(escrowConn),
+		pb.NewWalletServiceClient(walletConn),
+		pb.NewOrderServiceClient(orderConn),
+		pb.NewNotificationServiceClient(notificationConn),
+	)
 
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
@@ -105,7 +120,10 @@ matcher := service.NewMatcher(
 	for {
 		select {
 		case <-ticker.C:
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			ctx, cancel := context.WithTimeout(
+				context.Background(),
+				10*time.Second,
+			)
 
 			matcher.CheckAndOpenAuctions(ctx)
 			matcher.CheckAndCloseAuctions(ctx)

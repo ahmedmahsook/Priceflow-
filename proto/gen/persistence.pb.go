@@ -1758,6 +1758,94 @@ func (x *ListClosedAuctionsResponse) GetAuctions() []*Auction {
 	return nil
 }
 
+type ListBidsByItemIDRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBidsByItemIDRequest) Reset() {
+	*x = ListBidsByItemIDRequest{}
+	mi := &file_persistence_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBidsByItemIDRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBidsByItemIDRequest) ProtoMessage() {}
+
+func (x *ListBidsByItemIDRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBidsByItemIDRequest.ProtoReflect.Descriptor instead.
+func (*ListBidsByItemIDRequest) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *ListBidsByItemIDRequest) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+type ListBidsByItemIDResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bids          []*Bid                 `protobuf:"bytes,1,rep,name=bids,proto3" json:"bids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBidsByItemIDResponse) Reset() {
+	*x = ListBidsByItemIDResponse{}
+	mi := &file_persistence_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBidsByItemIDResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBidsByItemIDResponse) ProtoMessage() {}
+
+func (x *ListBidsByItemIDResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_persistence_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBidsByItemIDResponse.ProtoReflect.Descriptor instead.
+func (*ListBidsByItemIDResponse) Descriptor() ([]byte, []int) {
+	return file_persistence_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ListBidsByItemIDResponse) GetBids() []*Bid {
+	if x != nil {
+		return x.Bids
+	}
+	return nil
+}
+
 var File_persistence_proto protoreflect.FileDescriptor
 
 const file_persistence_proto_rawDesc = "" +
@@ -1862,7 +1950,11 @@ const file_persistence_proto_rawDesc = "" +
 	"\x05error\x18\x02 \x01(\tR\x05error\"\x1b\n" +
 	"\x19ListClosedAuctionsRequest\"I\n" +
 	"\x1aListClosedAuctionsResponse\x12+\n" +
-	"\bauctions\x18\x01 \x03(\v2\x0f.common.AuctionR\bauctions2\xfa\f\n" +
+	"\bauctions\x18\x01 \x03(\v2\x0f.common.AuctionR\bauctions\"2\n" +
+	"\x17ListBidsByItemIDRequest\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\";\n" +
+	"\x18ListBidsByItemIDResponse\x12\x1f\n" +
+	"\x04bids\x18\x01 \x03(\v2\v.common.BidR\x04bids2\xdb\r\n" +
 	"\x12PersistenceService\x12D\n" +
 	"\aSaveBid\x12\x1b.persistence.SaveBidRequest\x1a\x1c.persistence.SaveBidResponse\x12\\\n" +
 	"\x0fUpdateBidStatus\x12#.persistence.UpdateBidStatusRequest\x1a$.persistence.UpdateBidStatusResponse\x12A\n" +
@@ -1883,7 +1975,8 @@ const file_persistence_proto_rawDesc = "" +
 	"\bGetMatch\x12\x1c.persistence.GetMatchRequest\x1a\x1d.persistence.GetMatchResponse\x12\\\n" +
 	"\x0fListAllAuctions\x12#.persistence.ListAllAuctionsRequest\x1a$.persistence.ListAllAuctionsResponse\x12V\n" +
 	"\rCancelAuction\x12!.persistence.CancelAuctionRequest\x1a\".persistence.CancelAuctionResponse\x12e\n" +
-	"\x12ListClosedAuctions\x12&.persistence.ListClosedAuctionsRequest\x1a'.persistence.ListClosedAuctionsResponseB-Z+github.com/ahmedmahsook/priceflow/proto/genb\x06proto3"
+	"\x12ListClosedAuctions\x12&.persistence.ListClosedAuctionsRequest\x1a'.persistence.ListClosedAuctionsResponse\x12_\n" +
+	"\x10ListBidsByItemID\x12$.persistence.ListBidsByItemIDRequest\x1a%.persistence.ListBidsByItemIDResponseB-Z+github.com/ahmedmahsook/priceflow/proto/genb\x06proto3"
 
 var (
 	file_persistence_proto_rawDescOnce sync.Once
@@ -1897,7 +1990,7 @@ func file_persistence_proto_rawDescGZIP() []byte {
 	return file_persistence_proto_rawDescData
 }
 
-var file_persistence_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_persistence_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_persistence_proto_goTypes = []any{
 	(*SaveBidRequest)(nil),                  // 0: persistence.SaveBidRequest
 	(*SaveBidResponse)(nil),                 // 1: persistence.SaveBidResponse
@@ -1935,75 +2028,80 @@ var file_persistence_proto_goTypes = []any{
 	(*CancelAuctionResponse)(nil),           // 33: persistence.CancelAuctionResponse
 	(*ListClosedAuctionsRequest)(nil),       // 34: persistence.ListClosedAuctionsRequest
 	(*ListClosedAuctionsResponse)(nil),      // 35: persistence.ListClosedAuctionsResponse
-	(*Bid)(nil),                             // 36: common.Bid
-	(BidStatus)(0),                          // 37: common.BidStatus
-	(*Match)(nil),                           // 38: common.Match
-	(*timestamppb.Timestamp)(nil),           // 39: google.protobuf.Timestamp
-	(*Auction)(nil),                         // 40: common.Auction
+	(*ListBidsByItemIDRequest)(nil),         // 36: persistence.ListBidsByItemIDRequest
+	(*ListBidsByItemIDResponse)(nil),        // 37: persistence.ListBidsByItemIDResponse
+	(*Bid)(nil),                             // 38: common.Bid
+	(BidStatus)(0),                          // 39: common.BidStatus
+	(*Match)(nil),                           // 40: common.Match
+	(*timestamppb.Timestamp)(nil),           // 41: google.protobuf.Timestamp
+	(*Auction)(nil),                         // 42: common.Auction
 }
 var file_persistence_proto_depIdxs = []int32{
-	36, // 0: persistence.SaveBidRequest.bid:type_name -> common.Bid
+	38, // 0: persistence.SaveBidRequest.bid:type_name -> common.Bid
 	8,  // 1: persistence.SaveBidRequest.event:type_name -> persistence.Event
-	37, // 2: persistence.UpdateBidStatusRequest.status:type_name -> common.BidStatus
+	39, // 2: persistence.UpdateBidStatusRequest.status:type_name -> common.BidStatus
 	8,  // 3: persistence.UpdateBidStatusRequest.event:type_name -> persistence.Event
-	36, // 4: persistence.GetBidResponse.bid:type_name -> common.Bid
-	38, // 5: persistence.SaveMatchRequest.match:type_name -> common.Match
-	39, // 6: persistence.CreateAuctionRequest.closes_at:type_name -> google.protobuf.Timestamp
-	39, // 7: persistence.CreateAuctionRequest.start_at:type_name -> google.protobuf.Timestamp
-	40, // 8: persistence.CreateAuctionResponse.auction:type_name -> common.Auction
-	40, // 9: persistence.ListActiveAuctionsResponse.auctions:type_name -> common.Auction
-	39, // 10: persistence.UpdateAuctionCloseTimeRequest.closes_at:type_name -> google.protobuf.Timestamp
+	38, // 4: persistence.GetBidResponse.bid:type_name -> common.Bid
+	40, // 5: persistence.SaveMatchRequest.match:type_name -> common.Match
+	41, // 6: persistence.CreateAuctionRequest.closes_at:type_name -> google.protobuf.Timestamp
+	41, // 7: persistence.CreateAuctionRequest.start_at:type_name -> google.protobuf.Timestamp
+	42, // 8: persistence.CreateAuctionResponse.auction:type_name -> common.Auction
+	42, // 9: persistence.ListActiveAuctionsResponse.auctions:type_name -> common.Auction
+	41, // 10: persistence.UpdateAuctionCloseTimeRequest.closes_at:type_name -> google.protobuf.Timestamp
 	8,  // 11: persistence.ListEventsResponse.events:type_name -> persistence.Event
-	39, // 12: persistence.ListScheduledDueAuctionsRequest.now:type_name -> google.protobuf.Timestamp
-	40, // 13: persistence.GetAuctionResponse.auction:type_name -> common.Auction
-	38, // 14: persistence.GetMatchByItemIDResponse.match:type_name -> common.Match
-	39, // 15: persistence.ListUpcomingAuctionsRequest.now:type_name -> google.protobuf.Timestamp
-	40, // 16: persistence.ListUpcomingAuctionsResponse.auctions:type_name -> common.Auction
-	38, // 17: persistence.ListMatchesResponse.matches:type_name -> common.Match
-	38, // 18: persistence.GetMatchResponse.match:type_name -> common.Match
-	40, // 19: persistence.ListAllAuctionsResponse.auctions:type_name -> common.Auction
-	40, // 20: persistence.ListClosedAuctionsResponse.auctions:type_name -> common.Auction
-	0,  // 21: persistence.PersistenceService.SaveBid:input_type -> persistence.SaveBidRequest
-	2,  // 22: persistence.PersistenceService.UpdateBidStatus:input_type -> persistence.UpdateBidStatusRequest
-	4,  // 23: persistence.PersistenceService.GetBid:input_type -> persistence.GetBidRequest
-	6,  // 24: persistence.PersistenceService.SaveMatch:input_type -> persistence.SaveMatchRequest
-	9,  // 25: persistence.PersistenceService.CreateAuction:input_type -> persistence.CreateAuctionRequest
-	11, // 26: persistence.PersistenceService.ListActiveAuctions:input_type -> persistence.ListActiveAuctionsRequest
-	13, // 27: persistence.PersistenceService.UpdateAuctionCloseTime:input_type -> persistence.UpdateAuctionCloseTimeRequest
-	15, // 28: persistence.PersistenceService.ListEvents:input_type -> persistence.ListEventsRequest
-	17, // 29: persistence.PersistenceService.ListScheduledDueAuctions:input_type -> persistence.ListScheduledDueAuctionsRequest
-	18, // 30: persistence.PersistenceService.UpdateAuctionStatus:input_type -> persistence.UpdateAuctionStatusRequest
-	20, // 31: persistence.PersistenceService.GetAuction:input_type -> persistence.GetAuctionRequest
-	22, // 32: persistence.PersistenceService.GetMatchByItemID:input_type -> persistence.GetMatchByItemIDRequest
-	24, // 33: persistence.PersistenceService.ListUpcomingAuctions:input_type -> persistence.ListUpcomingAuctionsRequest
-	26, // 34: persistence.PersistenceService.ListMatches:input_type -> persistence.ListMatchesRequest
-	28, // 35: persistence.PersistenceService.GetMatch:input_type -> persistence.GetMatchRequest
-	30, // 36: persistence.PersistenceService.ListAllAuctions:input_type -> persistence.ListAllAuctionsRequest
-	32, // 37: persistence.PersistenceService.CancelAuction:input_type -> persistence.CancelAuctionRequest
-	34, // 38: persistence.PersistenceService.ListClosedAuctions:input_type -> persistence.ListClosedAuctionsRequest
-	1,  // 39: persistence.PersistenceService.SaveBid:output_type -> persistence.SaveBidResponse
-	3,  // 40: persistence.PersistenceService.UpdateBidStatus:output_type -> persistence.UpdateBidStatusResponse
-	5,  // 41: persistence.PersistenceService.GetBid:output_type -> persistence.GetBidResponse
-	7,  // 42: persistence.PersistenceService.SaveMatch:output_type -> persistence.SaveMatchResponse
-	10, // 43: persistence.PersistenceService.CreateAuction:output_type -> persistence.CreateAuctionResponse
-	12, // 44: persistence.PersistenceService.ListActiveAuctions:output_type -> persistence.ListActiveAuctionsResponse
-	14, // 45: persistence.PersistenceService.UpdateAuctionCloseTime:output_type -> persistence.UpdateAuctionCloseTimeResponse
-	16, // 46: persistence.PersistenceService.ListEvents:output_type -> persistence.ListEventsResponse
-	12, // 47: persistence.PersistenceService.ListScheduledDueAuctions:output_type -> persistence.ListActiveAuctionsResponse
-	19, // 48: persistence.PersistenceService.UpdateAuctionStatus:output_type -> persistence.UpdateAuctionStatusResponse
-	21, // 49: persistence.PersistenceService.GetAuction:output_type -> persistence.GetAuctionResponse
-	23, // 50: persistence.PersistenceService.GetMatchByItemID:output_type -> persistence.GetMatchByItemIDResponse
-	25, // 51: persistence.PersistenceService.ListUpcomingAuctions:output_type -> persistence.ListUpcomingAuctionsResponse
-	27, // 52: persistence.PersistenceService.ListMatches:output_type -> persistence.ListMatchesResponse
-	29, // 53: persistence.PersistenceService.GetMatch:output_type -> persistence.GetMatchResponse
-	31, // 54: persistence.PersistenceService.ListAllAuctions:output_type -> persistence.ListAllAuctionsResponse
-	33, // 55: persistence.PersistenceService.CancelAuction:output_type -> persistence.CancelAuctionResponse
-	35, // 56: persistence.PersistenceService.ListClosedAuctions:output_type -> persistence.ListClosedAuctionsResponse
-	39, // [39:57] is the sub-list for method output_type
-	21, // [21:39] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	41, // 12: persistence.ListScheduledDueAuctionsRequest.now:type_name -> google.protobuf.Timestamp
+	42, // 13: persistence.GetAuctionResponse.auction:type_name -> common.Auction
+	40, // 14: persistence.GetMatchByItemIDResponse.match:type_name -> common.Match
+	41, // 15: persistence.ListUpcomingAuctionsRequest.now:type_name -> google.protobuf.Timestamp
+	42, // 16: persistence.ListUpcomingAuctionsResponse.auctions:type_name -> common.Auction
+	40, // 17: persistence.ListMatchesResponse.matches:type_name -> common.Match
+	40, // 18: persistence.GetMatchResponse.match:type_name -> common.Match
+	42, // 19: persistence.ListAllAuctionsResponse.auctions:type_name -> common.Auction
+	42, // 20: persistence.ListClosedAuctionsResponse.auctions:type_name -> common.Auction
+	38, // 21: persistence.ListBidsByItemIDResponse.bids:type_name -> common.Bid
+	0,  // 22: persistence.PersistenceService.SaveBid:input_type -> persistence.SaveBidRequest
+	2,  // 23: persistence.PersistenceService.UpdateBidStatus:input_type -> persistence.UpdateBidStatusRequest
+	4,  // 24: persistence.PersistenceService.GetBid:input_type -> persistence.GetBidRequest
+	6,  // 25: persistence.PersistenceService.SaveMatch:input_type -> persistence.SaveMatchRequest
+	9,  // 26: persistence.PersistenceService.CreateAuction:input_type -> persistence.CreateAuctionRequest
+	11, // 27: persistence.PersistenceService.ListActiveAuctions:input_type -> persistence.ListActiveAuctionsRequest
+	13, // 28: persistence.PersistenceService.UpdateAuctionCloseTime:input_type -> persistence.UpdateAuctionCloseTimeRequest
+	15, // 29: persistence.PersistenceService.ListEvents:input_type -> persistence.ListEventsRequest
+	17, // 30: persistence.PersistenceService.ListScheduledDueAuctions:input_type -> persistence.ListScheduledDueAuctionsRequest
+	18, // 31: persistence.PersistenceService.UpdateAuctionStatus:input_type -> persistence.UpdateAuctionStatusRequest
+	20, // 32: persistence.PersistenceService.GetAuction:input_type -> persistence.GetAuctionRequest
+	22, // 33: persistence.PersistenceService.GetMatchByItemID:input_type -> persistence.GetMatchByItemIDRequest
+	24, // 34: persistence.PersistenceService.ListUpcomingAuctions:input_type -> persistence.ListUpcomingAuctionsRequest
+	26, // 35: persistence.PersistenceService.ListMatches:input_type -> persistence.ListMatchesRequest
+	28, // 36: persistence.PersistenceService.GetMatch:input_type -> persistence.GetMatchRequest
+	30, // 37: persistence.PersistenceService.ListAllAuctions:input_type -> persistence.ListAllAuctionsRequest
+	32, // 38: persistence.PersistenceService.CancelAuction:input_type -> persistence.CancelAuctionRequest
+	34, // 39: persistence.PersistenceService.ListClosedAuctions:input_type -> persistence.ListClosedAuctionsRequest
+	36, // 40: persistence.PersistenceService.ListBidsByItemID:input_type -> persistence.ListBidsByItemIDRequest
+	1,  // 41: persistence.PersistenceService.SaveBid:output_type -> persistence.SaveBidResponse
+	3,  // 42: persistence.PersistenceService.UpdateBidStatus:output_type -> persistence.UpdateBidStatusResponse
+	5,  // 43: persistence.PersistenceService.GetBid:output_type -> persistence.GetBidResponse
+	7,  // 44: persistence.PersistenceService.SaveMatch:output_type -> persistence.SaveMatchResponse
+	10, // 45: persistence.PersistenceService.CreateAuction:output_type -> persistence.CreateAuctionResponse
+	12, // 46: persistence.PersistenceService.ListActiveAuctions:output_type -> persistence.ListActiveAuctionsResponse
+	14, // 47: persistence.PersistenceService.UpdateAuctionCloseTime:output_type -> persistence.UpdateAuctionCloseTimeResponse
+	16, // 48: persistence.PersistenceService.ListEvents:output_type -> persistence.ListEventsResponse
+	12, // 49: persistence.PersistenceService.ListScheduledDueAuctions:output_type -> persistence.ListActiveAuctionsResponse
+	19, // 50: persistence.PersistenceService.UpdateAuctionStatus:output_type -> persistence.UpdateAuctionStatusResponse
+	21, // 51: persistence.PersistenceService.GetAuction:output_type -> persistence.GetAuctionResponse
+	23, // 52: persistence.PersistenceService.GetMatchByItemID:output_type -> persistence.GetMatchByItemIDResponse
+	25, // 53: persistence.PersistenceService.ListUpcomingAuctions:output_type -> persistence.ListUpcomingAuctionsResponse
+	27, // 54: persistence.PersistenceService.ListMatches:output_type -> persistence.ListMatchesResponse
+	29, // 55: persistence.PersistenceService.GetMatch:output_type -> persistence.GetMatchResponse
+	31, // 56: persistence.PersistenceService.ListAllAuctions:output_type -> persistence.ListAllAuctionsResponse
+	33, // 57: persistence.PersistenceService.CancelAuction:output_type -> persistence.CancelAuctionResponse
+	35, // 58: persistence.PersistenceService.ListClosedAuctions:output_type -> persistence.ListClosedAuctionsResponse
+	37, // 59: persistence.PersistenceService.ListBidsByItemID:output_type -> persistence.ListBidsByItemIDResponse
+	41, // [41:60] is the sub-list for method output_type
+	22, // [22:41] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_persistence_proto_init() }
@@ -2018,7 +2116,7 @@ func file_persistence_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_persistence_proto_rawDesc), len(file_persistence_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   36,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

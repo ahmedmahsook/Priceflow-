@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/ahmedmahsook/priceflow/pkg/money"
 	pb "github.com/ahmedmahsook/priceflow/proto/gen"
 	"github.com/ahmedmahsook/priceflow/services/bid-gateway/internal/client"
 )
@@ -34,6 +35,38 @@ type createAuctionRequest struct {
 	ClosesAt      time.Time `json:"closes_at"`
 }
 
+func auctionToAPI(auction *pb.Auction) fiber.Map {
+	if auction == nil {
+		return nil
+	}
+
+	displayAmount := money.Amount(auction.StartingPrice).Display()
+
+	return fiber.Map{
+		"id":             auction.Id,
+		"closes_at":      auction.ClosesAt,
+		"status":         auction.Status,
+		"created_at":     auction.CreatedAt,
+		"start_at":       auction.StartAt,
+		"seller_id":      auction.SellerId,
+		"title":          auction.Title,
+		"description":    auction.Description,
+		"image_url":      auction.ImageUrl,
+		"starting_price": displayAmount.Amount,
+		"currency":       displayAmount.Currency,
+	}
+}
+
+func auctionsToAPI(auctions []*pb.Auction) []fiber.Map {
+	result := make([]fiber.Map, 0, len(auctions))
+
+	for _, auction := range auctions {
+		result = append(result, auctionToAPI(auction))
+	}
+
+	return result
+}
+
 func (h *AuctionHandler) CreateAuction(c *fiber.Ctx) error {
 	var req createAuctionRequest
 
@@ -56,6 +89,13 @@ func (h *AuctionHandler) CreateAuction(c *fiber.Ctx) error {
 		})
 	}
 
+	startingPrice, err := money.FromRupees(req.StartingPrice)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
+	}
+
 	if !req.StartAt.Before(req.ClosesAt) {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "start time must be before close time",
@@ -69,7 +109,7 @@ func (h *AuctionHandler) CreateAuction(c *fiber.Ctx) error {
 			Title:         req.Title,
 			Description:   req.Description,
 			ImageUrl:      req.ImageURL,
-			StartingPrice: req.StartingPrice,
+			StartingPrice: startingPrice.Paise(),
 			StartAt:       timestamppb.New(req.StartAt),
 			ClosesAt:      timestamppb.New(req.ClosesAt),
 		},
@@ -80,7 +120,7 @@ func (h *AuctionHandler) CreateAuction(c *fiber.Ctx) error {
 		})
 	}
 
-	return c.Status(fiber.StatusCreated).JSON(resp.Auction)
+	return c.Status(fiber.StatusCreated).JSON(auctionToAPI(resp.Auction))
 }
 
 func (h *AuctionHandler) ListAuctions(c *fiber.Ctx) error {
@@ -89,12 +129,12 @@ func (h *AuctionHandler) ListAuctions(c *fiber.Ctx) error {
 		&pb.ListAllAuctionsRequest{},
 	)
 	if err != nil {
-	return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-		"error": "ListAllAuctions failed: " + err.Error(),
-	})
-}
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "ListAllAuctions failed: " + err.Error(),
+		})
+	}
 
-	return c.JSON(resp.Auctions)
+	return c.JSON(auctionsToAPI(resp.Auctions))
 }
 
 func (h *AuctionHandler) GetAuction(c *fiber.Ctx) error {
@@ -124,7 +164,7 @@ func (h *AuctionHandler) GetAuction(c *fiber.Ctx) error {
 		})
 	}
 
-	return c.JSON(resp.Auction)
+	return c.JSON(auctionToAPI(resp.Auction))
 }
 
 func (h *AuctionHandler) ListUpcoming(c *fiber.Ctx) error {
@@ -140,7 +180,7 @@ func (h *AuctionHandler) ListUpcoming(c *fiber.Ctx) error {
 		})
 	}
 
-	return c.JSON(resp.Auctions)
+	return c.JSON(auctionsToAPI(resp.Auctions))
 }
 
 func (h *AuctionHandler) GetAuctionResult(c *fiber.Ctx) error {

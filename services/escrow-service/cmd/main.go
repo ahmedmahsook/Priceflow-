@@ -118,7 +118,8 @@ func main() {
 		for {
 			select {
 			case <-ticker.C:
-				escrowService.ProcessExpiredSettlements(ctx)
+	escrowService.ProcessExpiredSettlements(ctx)
+	escrowService.ProcessPendingRefunds(ctx)
 
 			case <-ctx.Done():
 				return

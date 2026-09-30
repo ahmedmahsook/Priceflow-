@@ -67,13 +67,12 @@ export default function AuctionCard({ auction, topBid }) {
           />
         ) : (
           <div className="flex h-full items-center justify-center p-4 text-white">
-            <div className="flex flex-col items-center justify-center text-center">
-              <span className="font-mono text-[11px] text-white/60 tracking-wider uppercase mb-1">
-                Auction ID
+            <div className="flex flex-col items-center justify-center text-center space-y-1">
+              <span className="font-heading text-sm font-bold text-white/90 uppercase tracking-wider">
+                PriceFlow Marketplace
               </span>
-
-              <span className="font-mono text-lg font-bold tracking-wide text-white">
-                #{shortId(id, 8)}
+              <span className="font-heading text-base font-extrabold text-white line-clamp-2 px-2">
+                {title || "Market Listing"}
               </span>
             </div>
           </div>
@@ -96,7 +95,7 @@ export default function AuctionCard({ auction, topBid }) {
           {/* Title */}
           <div>
             <h3 className="font-heading text-base font-bold text-[#0B1C30] group-hover:text-[#00453D] transition-colors">
-              {title || `Auction #${shortId(id, 8)}`}
+              {title || "Marketplace Auction"}
             </h3>
 
             {description && (
@@ -121,8 +120,10 @@ export default function AuctionCard({ auction, topBid }) {
           <div className="flex items-center gap-2 font-body text-xs text-[#5D5E61]">
             <span className="font-medium text-[#6F7976]">Seller:</span>
 
-            <span className="font-mono text-[#0B1C30] bg-[#EFF4FF] px-2 py-0.5 rounded text-[11px]">
-              {shortId(sellerId, 10)}
+            <span className="font-semibold text-[#0B1C30] bg-[#EFF4FF] px-2 py-0.5 rounded text-[11px]">
+              {auction?.seller_username
+                ? (auction.seller_username.startsWith("@") ? auction.seller_username : `@${auction.seller_username}`)
+                : auction?.seller_name || "Verified Seller"}
             </span>
           </div>
 

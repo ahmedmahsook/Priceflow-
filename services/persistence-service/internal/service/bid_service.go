@@ -59,3 +59,8 @@ func (s *BidService) GetBid(ctx context.Context, bidID string) (*model.Bid, erro
 
 	return bidRepo.GetBid(ctx, bidID)
 }
+func (s *BidService) ListBidsByItemID(ctx context.Context, itemID string) ([]*model.Bid, error) {
+	bidRepo := repository.NewBidRepository(s.pool)
+
+	return bidRepo.ListBidsByItemID(ctx, itemID)
+}

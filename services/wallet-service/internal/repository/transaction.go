@@ -19,9 +19,21 @@ func (r *TransactionRepository) CreateTransaction(ctx context.Context, db Querie
 		INSERT INTO wallet_transactions (id, user_id, type, amount, reference_id, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6)
 	`
-	_, err := db.Exec(ctx, query, tx.ID, tx.UserID, tx.Type, tx.Amount, tx.ReferenceID, tx.CreatedAt)
+
+	_, err := db.Exec(
+		ctx,
+		query,
+		tx.ID,
+		tx.UserID,
+		tx.Type,
+		tx.Amount,
+		tx.ReferenceID,
+		tx.CreatedAt,
+	)
+
 	return err
 }
+
 func (r *TransactionRepository) GetByReferenceAndType(ctx context.Context, db Querier, referenceID string, txType model.TransactionType) (*model.WalletTransaction, error) {
 	query := `
 		SELECT id, user_id, type, amount, reference_id, created_at
@@ -46,6 +58,7 @@ func (r *TransactionRepository) GetByReferenceAndType(ctx context.Context, db Qu
 
 	return tx, nil
 }
+
 func (r *TransactionRepository) GetActiveHoldsByUserID(ctx context.Context, db Querier, userID string) ([]*model.WalletTransaction, error) {
 	query := `
 		WITH latest_bid_transactions AS (
@@ -67,7 +80,12 @@ func (r *TransactionRepository) GetActiveHoldsByUserID(ctx context.Context, db Q
 		ORDER BY created_at DESC
 	`
 
-	rows, err := db.Query(ctx, query, userID, model.TransactionTypeHold)
+	rows, err := db.Query(
+		ctx,
+		query,
+		userID,
+		model.TransactionTypeBidHold,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -98,6 +116,7 @@ func (r *TransactionRepository) GetActiveHoldsByUserID(ctx context.Context, db Q
 
 	return transactions, nil
 }
+
 func (r *TransactionRepository) GetByUserID(ctx context.Context, db Querier, userID string, limit int, offset int) ([]*model.WalletTransaction, error) {
 	query := `
 		SELECT id, user_id, type, amount, reference_id, created_at
@@ -137,4 +156,21 @@ func (r *TransactionRepository) GetByUserID(ctx context.Context, db Querier, use
 	}
 
 	return transactions, nil
+}
+func (r *TransactionRepository) GetTotalByType(ctx context.Context, txType model.TransactionType) (int64, error) {
+	query := `
+		SELECT COALESCE(SUM(amount), 0)
+		FROM wallet_transactions
+		WHERE type = $1
+	`
+
+	row := r.db.QueryRow(ctx, query, txType)
+
+	var total int64
+
+	if err := row.Scan(&total); err != nil {
+		return 0, err
+	}
+
+	return total, nil
 }

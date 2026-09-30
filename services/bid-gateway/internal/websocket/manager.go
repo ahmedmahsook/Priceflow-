@@ -38,34 +38,46 @@ func (m *Manager) Subscribe(auctionID, userID string, conn *websocket.Conn) {
 
 	wrapper := &connWrapper{conn: conn}
 
-	if m.auctionRooms[auctionID] == nil {
-		m.auctionRooms[auctionID] = make(map[*websocket.Conn]*connWrapper)
+	if auctionID != "" {
+		if m.auctionRooms[auctionID] == nil {
+			m.auctionRooms[auctionID] = make(map[*websocket.Conn]*connWrapper)
+		}
+		m.auctionRooms[auctionID][conn] = wrapper
 	}
-	m.auctionRooms[auctionID][conn] = wrapper
 
-	if m.userConns[userID] == nil {
-		m.userConns[userID] = make(map[*websocket.Conn]*connWrapper)
+	if userID != "" {
+		if m.userConns[userID] == nil {
+			m.userConns[userID] = make(map[*websocket.Conn]*connWrapper)
+		}
+		m.userConns[userID][conn] = wrapper
+		m.connUsers[conn] = userID
 	}
-	m.userConns[userID][conn] = wrapper
-
-	m.connUsers[conn] = userID
 }
 
 func (m *Manager) Unsubscribe(auctionID, userID string, conn *websocket.Conn) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	if room, ok := m.auctionRooms[auctionID]; ok {
-		delete(room, conn)
-		if len(room) == 0 {
-			delete(m.auctionRooms, auctionID)
+	if auctionID != "" {
+		if room, ok := m.auctionRooms[auctionID]; ok {
+			delete(room, conn)
+			if len(room) == 0 {
+				delete(m.auctionRooms, auctionID)
+			}
 		}
 	}
 
-	if conns, ok := m.userConns[userID]; ok {
-		delete(conns, conn)
-		if len(conns) == 0 {
-			delete(m.userConns, userID)
+	uID := userID
+	if uID == "" {
+		uID = m.connUsers[conn]
+	}
+
+	if uID != "" {
+		if conns, ok := m.userConns[uID]; ok {
+			delete(conns, conn)
+			if len(conns) == 0 {
+				delete(m.userConns, uID)
+			}
 		}
 	}
 

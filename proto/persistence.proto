@@ -26,6 +26,7 @@ service PersistenceService {
   rpc ListAllAuctions(ListAllAuctionsRequest) returns (ListAllAuctionsResponse);
   rpc CancelAuction(CancelAuctionRequest) returns (CancelAuctionResponse);
   rpc ListClosedAuctions(ListClosedAuctionsRequest) returns (ListClosedAuctionsResponse);
+  rpc ListBidsByItemID(ListBidsByItemIDRequest) returns (ListBidsByItemIDResponse);
 }
 
 message SaveBidRequest {
@@ -173,4 +174,11 @@ message ListClosedAuctionsRequest {}
 
 message ListClosedAuctionsResponse {
   repeated common.Auction auctions = 1;
+}
+message ListBidsByItemIDRequest {
+    string item_id = 1;
+}
+
+message ListBidsByItemIDResponse {
+    repeated common.Bid bids = 1;
 }

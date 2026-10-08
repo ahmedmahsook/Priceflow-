@@ -6,8 +6,11 @@ export default function useAuctionWebSocket(auctionId, onMessage) {
       return;
     }
 
+    const wsBaseUrl =
+      import.meta.env.VITE_WS_BASE_URL || "ws://localhost:8081";
+
     const ws = new WebSocket(
-      `ws://localhost:8081/ws/auctions/${auctionId}`
+      `${wsBaseUrl}/ws/auctions/${auctionId}`
     );
 
     ws.onopen = () => {

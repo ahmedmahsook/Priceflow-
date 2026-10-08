@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: persistence-service
+  namespace: priceflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: persistence-service
+  template:
+    metadata:
+      labels:
+        app: persistence-service
+    spec:
+      containers:
+        - name: persistence-service
+          image: priceflow-persistence:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 50052
+          env:
+            - name: DATABASE_URL
+              value: "postgres://priceflow:priceflow@postgres:5432/priceflow"
+            - name: ESCROW_SERVICE_ADDR
+              value: "escrow-service:50055"
+            - name: NOTIFICATION_SERVICE_ADDR
+              value: "notification-service:50057"
+          readinessProbe:
+            tcpSocket:
+              port: 50052
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 50052
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: persistence-service
+  namespace: priceflow
+spec:
+  type: ClusterIP
+  selector:
+    app: persistence-service
+  ports:
+    - port: 50052
+      targetPort: 50052

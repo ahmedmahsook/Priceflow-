@@ -30,55 +30,73 @@ func main() {
 		log.Fatal("JWT_SECRET not set")
 	}
 
-	authClient, err := client.NewAuthClient("localhost:50053")
+	authClient, err := client.NewAuthClient(
+		getEnv("AUTH_SERVICE_ADDR", "localhost:50053"),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to auth service: %v", err)
 	}
 	defer authClient.Close()
 
-	persistenceClient, err := client.NewPersistenceClient("localhost:50052")
+	persistenceClient, err := client.NewPersistenceClient(
+		getEnv("PERSISTENCE_SERVICE_ADDR", "localhost:50052"),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to persistence service: %v", err)
 	}
 	defer persistenceClient.Close()
 
-	bidBookClient, err := client.NewBidBookClient("localhost:50051")
+	bidBookClient, err := client.NewBidBookClient(
+		getEnv("BID_BOOK_ENGINE_ADDR", "localhost:50051"),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to bid book service: %v", err)
 	}
 	defer bidBookClient.Close()
 
-	walletClient, err := client.NewWalletClient("localhost:50054")
+	walletClient, err := client.NewWalletClient(
+		getEnv("WALLET_SERVICE_ADDR", "localhost:50054"),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to wallet service: %v", err)
 	}
 	defer walletClient.Close()
 
-	paymentClient, err := client.NewPaymentClient("localhost:50056")
+	paymentClient, err := client.NewPaymentClient(
+		getEnv("PAYMENT_SERVICE_ADDR", "localhost:50056"),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to payment service: %v", err)
 	}
 	defer paymentClient.Close()
 
-	orderClient, err := client.NewOrderClient("localhost:50052")
+	orderClient, err := client.NewOrderClient(
+		getEnv("ORDER_SERVICE_ADDR", "localhost:50052"),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to order service: %v", err)
 	}
 	defer orderClient.Close()
 
-	disputeClient, err := client.NewDisputeClient("localhost:50052")
+	disputeClient, err := client.NewDisputeClient(
+		getEnv("DISPUTE_SERVICE_ADDR", "localhost:50052"),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to dispute service: %v", err)
 	}
 	defer disputeClient.Close()
 
-	escrowClient, err := client.NewEscrowClient("localhost:50055")
+	escrowClient, err := client.NewEscrowClient(
+		getEnv("ESCROW_SERVICE_ADDR", "localhost:50055"),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to escrow service: %v", err)
 	}
 	defer escrowClient.Close()
 
-	notificationClient, err := client.NewNotificationClient("localhost:50057")
+	notificationClient, err := client.NewNotificationClient(
+		getEnv("NOTIFICATION_SERVICE_ADDR", "localhost:50057"),
+	)
 	if err != nil {
 		log.Fatalf("failed to connect to notification service: %v", err)
 	}
@@ -114,9 +132,19 @@ func main() {
 		[]byte(jwtSecret),
 	)
 
-	log.Println("bid gateway running on :8081")
+	port := getEnv("BID_GATEWAY_PORT", "8081")
 
-	if err := app.Listen(":8081"); err != nil {
+	log.Printf("bid gateway running on :%s", port)
+
+	if err := app.Listen(":" + port); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func getEnv(key string, fallback string) string {
+	value := os.Getenv(key)
+	if value == "" {
+		return fallback
+	}
+	return value
 }

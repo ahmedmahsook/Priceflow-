@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bid-gateway
+  namespace: priceflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bid-gateway
+  template:
+    metadata:
+      labels:
+        app: bid-gateway
+    spec:
+      containers:
+        - name: bid-gateway
+          image: priceflow-bid-gateway:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8081
+          env:
+            - name: BID_GATEWAY_PORT
+              value: "8081"
+
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: priceflow-app-secrets
+                  key: JWT_SECRET
+
+            - name: AUTH_SERVICE_ADDR
+              value: "auth-service:50053"
+
+            - name: PERSISTENCE_SERVICE_ADDR
+              value: "persistence-service:50052"
+
+            - name: BID_BOOK_ENGINE_ADDR
+              value: "bid-book-engine:50051"
+
+            - name: WALLET_SERVICE_ADDR
+              value: "wallet-service:50054"
+
+            - name: PAYMENT_SERVICE_ADDR
+              value: "payment-service:50056"
+
+            - name: ORDER_SERVICE_ADDR
+              value: "persistence-service:50052"
+
+            - name: DISPUTE_SERVICE_ADDR
+              value: "persistence-service:50052"
+
+            - name: ESCROW_SERVICE_ADDR
+              value: "escrow-service:50055"
+
+            - name: NOTIFICATION_SERVICE_ADDR
+              value: "notification-service:50057"
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8081
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bid-gateway
+  namespace: priceflow
+spec:
+  type: NodePort
+  selector:
+    app: bid-gateway
+  ports:
+    - port: 8081
+      targetPort: 8081
+      nodePort: 30081

@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: escrow-service
+  namespace: priceflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: escrow-service
+  template:
+    metadata:
+      labels:
+        app: escrow-service
+    spec:
+      containers:
+        - name: escrow-service
+          image: priceflow-escrow:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 50055
+          env:
+            - name: ESCROW_DATABASE_URL
+              value: "postgres://priceflow:priceflow@postgres:5432/priceflow_escrow"
+            - name: WALLET_SERVICE_ADDR
+              value: "wallet-service:50054"
+            - name: PLATFORM_WALLET_ID
+              value: "YOUR_EXISTING_PLATFORM_WALLET_ID"
+            - name: PLATFORM_FEE_PERCENT
+              value: "2"
+            - name: ESCROW_PROTECTION_PERIOD
+              value: "168h"
+          readinessProbe:
+            tcpSocket:
+              port: 50055
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 50055
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: escrow-service
+  namespace: priceflow
+spec:
+  type: ClusterIP
+  selector:
+    app: escrow-service
+  ports:
+    - port: 50055
+      targetPort: 50055

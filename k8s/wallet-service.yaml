@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wallet-service
+  namespace: priceflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wallet-service
+  template:
+    metadata:
+      labels:
+        app: wallet-service
+    spec:
+      containers:
+        - name: wallet-service
+          image: priceflow-wallet:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 50054
+          env:
+            - name: WALLET_DATABASE_URL
+              value: "postgres://priceflow:priceflow@postgres:5432/priceflow_wallet"
+            - name: PLATFORM_WALLET_ID
+              value: "YOUR_EXISTING_PLATFORM_WALLET_ID"
+          readinessProbe:
+            tcpSocket:
+              port: 50054
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 50054
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wallet-service
+  namespace: priceflow
+spec:
+  type: ClusterIP
+  selector:
+    app: wallet-service
+  ports:
+    - port: 50054
+      targetPort: 50054

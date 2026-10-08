@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bid-book-engine
+  namespace: priceflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bid-book-engine
+  template:
+    metadata:
+      labels:
+        app: bid-book-engine
+    spec:
+      containers:
+        - name: bid-book-engine
+          image: priceflow-bid-book:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 50051
+            - containerPort: 6060
+          env:
+            - name: PERSISTENCE_SERVICE_ADDR
+              value: "persistence-service:50052"
+          readinessProbe:
+            tcpSocket:
+              port: 50051
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 50051
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bid-book-engine
+  namespace: priceflow
+spec:
+  type: ClusterIP
+  selector:
+    app: bid-book-engine
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: 50051
+    - name: pprof
+      port: 6060
+      targetPort: 6060

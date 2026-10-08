@@ -9,6 +9,205 @@ services:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U priceflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    image: priceflow-auth
+    build:
+      context: .
+      dockerfile: ./services/auth-service/Dockerfile
+    environment:
+      AUTH_DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow_auth?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "50053:50053"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  wallet-service:
+    image: priceflow-wallet
+    build:
+      context: .
+      dockerfile: ./services/wallet-service/Dockerfile
+    environment:
+      WALLET_DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow_wallet?sslmode=disable
+      PLATFORM_WALLET_ID: ${PLATFORM_WALLET_ID}
+    ports:
+      - "50054:50054"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  notification-service:
+    image: priceflow-notification
+    build:
+      context: .
+      dockerfile: ./services/notification-service/Dockerfile
+    environment:
+      NOTIFICATION_DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow_notification?sslmode=disable
+    ports:
+      - "50057:50057"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  escrow-service:
+    image: priceflow-escrow
+    build:
+      context: .
+      dockerfile: ./services/escrow-service/Dockerfile
+    environment:
+      ESCROW_DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow_escrow?sslmode=disable
+      WALLET_SERVICE_ADDR: wallet-service:50054
+      PLATFORM_WALLET_ID: ${PLATFORM_WALLET_ID}
+      PLATFORM_FEE_PERCENT: ${PLATFORM_FEE_PERCENT:-2}
+      ESCROW_PROTECTION_PERIOD: ${ESCROW_PROTECTION_PERIOD:-168h}
+    ports:
+      - "50055:50055"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      wallet-service:
+        condition: service_started
+
+  payment-service:
+    image: priceflow-payment
+    build:
+      context: .
+      dockerfile: ./services/payment-service/Dockerfile
+    environment:
+      PAYMENT_SERVICE_PORT: 50056
+      PAYMENT_DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow_payment?sslmode=disable
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
+      WALLET_SERVICE_ADDR: wallet-service:50054
+    ports:
+      - "50056:50056"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      wallet-service:
+        condition: service_started
+
+  persistence-service:
+    image: priceflow-persistence
+    build:
+      context: .
+      dockerfile: ./services/persistence-service/Dockerfile
+    environment:
+      DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow?sslmode=disable
+      ESCROW_SERVICE_ADDR: escrow-service:50055
+      NOTIFICATION_SERVICE_ADDR: notification-service:50057
+    ports:
+      - "50052:50052"
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 50052"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      escrow-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+
+  bid-book-engine:
+    image: priceflow-bid-book
+    build:
+      context: .
+      dockerfile: ./services/bid-book-engine/Dockerfile
+    environment:
+      PERSISTENCE_SERVICE_ADDR: persistence-service:50052
+    ports:
+      - "50051:50051"
+      - "6060:6060"
+    depends_on:
+      persistence-service:
+        condition: service_healthy
+
+  matching-service:
+    image: priceflow-matching
+    build:
+      context: .
+      dockerfile: ./services/matching-service/Dockerfile
+    environment:
+      BID_BOOK_ENGINE_ADDR: bid-book-engine:50051
+      PERSISTENCE_SERVICE_ADDR: persistence-service:50052
+      ESCROW_SERVICE_ADDR: escrow-service:50055
+      WALLET_SERVICE_ADDR: wallet-service:50054
+      ORDER_SERVICE_ADDR: persistence-service:50052
+      NOTIFICATION_SERVICE_ADDR: notification-service:50057
+    depends_on:
+      bid-book-engine:
+        condition: service_started
+      persistence-service:
+        condition: service_healthy
+      escrow-service:
+        condition: service_started
+      wallet-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+
+  bid-gateway:
+    image: priceflow-bid-gateway
+    build:
+      context: .
+      dockerfile: ./services/bid-gateway/Dockerfile
+    environment:
+      BID_GATEWAY_PORT: 8081
+      JWT_SECRET: ${JWT_SECRET}
+      AUTH_SERVICE_ADDR: auth-service:50053
+      PERSISTENCE_SERVICE_ADDR: persistence-service:50052
+      BID_BOOK_ENGINE_ADDR: bid-book-engine:50051
+      WALLET_SERVICE_ADDR: wallet-service:50054
+      PAYMENT_SERVICE_ADDR: payment-service:50056
+      ORDER_SERVICE_ADDR: persistence-service:50052
+      DISPUTE_SERVICE_ADDR: persistence-service:50052
+      ESCROW_SERVICE_ADDR: escrow-service:50055
+      NOTIFICATION_SERVICE_ADDR: notification-service:50057
+    ports:
+      - "8081:8081"
+    depends_on:
+      auth-service:
+        condition: service_started
+      persistence-service:
+        condition: service_healthy
+      bid-book-engine:
+        condition: service_started
+      wallet-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      escrow-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+
+  frontend:
+    image: priceflow-frontend
+    build:
+      context: ./priceflow-frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8081
+        VITE_WS_BASE_URL: ws://localhost:8081
+        VITE_CLOUDINARY_CLOUD_NAME: driapshxj
+        VITE_CLOUDINARY_UPLOAD_PRESET: priceflow_auction_images
+        VITE_RAZORPAY_KEY_ID: rzp_test_SjLBPQRolOyB8r
+    ports:
+      - "5173:80"
+    depends_on:
+      bid-gateway:
+        condition: service_started
 
 volumes:
   pgdata:

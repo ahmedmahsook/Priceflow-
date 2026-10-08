@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: matching-service
+  namespace: priceflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: matching-service
+  template:
+    metadata:
+      labels:
+        app: matching-service
+    spec:
+      containers:
+        - name: matching-service
+          image: priceflow-matching:latest
+          imagePullPolicy: Never
+          env:
+            - name: BID_BOOK_ENGINE_ADDR
+              value: "bid-book-engine:50051"
+
+            - name: PERSISTENCE_SERVICE_ADDR
+              value: "persistence-service:50052"
+
+            - name: ESCROW_SERVICE_ADDR
+              value: "escrow-service:50055"
+
+            - name: WALLET_SERVICE_ADDR
+              value: "wallet-service:50054"
+
+            - name: ORDER_SERVICE_ADDR
+              value: "persistence-service:50052"
+
+            - name: NOTIFICATION_SERVICE_ADDR
+              value: "notification-service:50057"

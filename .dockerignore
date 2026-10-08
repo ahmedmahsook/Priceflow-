@@ -1,0 +1,45 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Go build/test artifacts
+bin/
+tmp/
+coverage/
+*.test
+*.out
+*.prof
+
+# Logs
+*.log
+
+# Node / frontend dependencies and builds
+**/node_modules/
+**/dist/
+**/build/
+**/.vite/
+**/coverage/
+
+# Frontend cache
+**/.eslintcache
+
+# IDE / editor
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Documentation / local files
+README.md
+*.md
+
+# Docker local files
+docker-compose.override.yml

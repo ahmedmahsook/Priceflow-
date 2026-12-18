@@ -11,7 +11,6 @@ import (
 	"github.com/ahmedmahsook/priceflow/services/bid-book-engine/internal/service"
 
 	"github.com/google/uuid"
-
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -57,82 +56,65 @@ func (s *Server) getBook(itemID string) (*service.BidBook, bool) {
 	return book, exists
 }
 
-func (s *Server) PlaceBid(ctx context.Context, req *pb.PlaceBidRequest) (*pb.PlaceBidResponse, error) {
-	if req.Bid.Price <= 0 {
+// PlaceBid places a bid using an atomic BidBook operation.
+func (s *Server) PlaceBid(
+	ctx context.Context,
+	req *pb.PlaceBidRequest,
+) (*pb.PlaceBidResponse, error) {
+	if req == nil || req.Bid == nil || req.Bid.Price <= 0 {
 		return &pb.PlaceBidResponse{Accepted: false}, nil
 	}
 
 	book, exists := s.getBook(req.Bid.ItemId)
-
 	if !exists {
 		return &pb.PlaceBidResponse{Accepted: false}, nil
 	}
 
-	if book.SafeGetStatus() != service.AuctionStatusOpen {
-		return &pb.PlaceBidResponse{Accepted: false}, nil
+	bid := &service.Bid{
+		BidID:    req.Bid.BidId,
+		BidderID: req.Bid.BidderId,
+		ItemID:   req.Bid.ItemId,
+		Price:    req.Bid.Price,
 	}
 
-	if !time.Now().Before(book.CloseAt) {
-		return &pb.PlaceBidResponse{Accepted: false}, nil
-	}
+	// Validation, highest-bid comparison, status update,
+	// heap insertion and auction extension happen under one lock.
+	result := book.TryPlaceBid(bid, time.Now())
 
-	if _, exists := book.Find(req.Bid.BidId); exists {
-		return &pb.PlaceBidResponse{Accepted: false}, nil
-	}
-
-	currentTop := book.Top()
-
-	if currentTop != nil && req.Bid.Price <= currentTop.Price {
+	if !result.Accepted {
 		return &pb.PlaceBidResponse{
 			Accepted:            false,
-			CurrentHighestPrice: currentTop.Price,
+			CurrentHighestPrice: result.CurrentHighestPrice,
 		}, nil
 	}
 
-	bid := &service.Bid{
-		BidID:       req.Bid.BidId,
-		BidderID:    req.Bid.BidderId,
-		ItemID:      req.Bid.ItemId,
-		Price:       req.Bid.Price,
-		SubmittedAt: time.Now(),
-		Status:      service.BidStatusActive,
+	// Persist the new bid asynchronously.
+	go s.persistBid(result.YourBid)
+
+	// Persist the extended auction closing time.
+	if result.Extended {
+		go s.persistAuctionCloseTime(
+			req.Bid.ItemId,
+			result.ClosesAt,
+		)
 	}
-
-	var outbidBid *service.Bid
-
-	if currentTop != nil {
-		currentTop.Status = service.BidStatusReleased
-		outbidBid = currentTop
-	}
-
-	book.SafePush(bid)
-
-	extended, newCloseAt := book.MaybeExtendClose(bid.SubmittedAt)
-
-	if extended {
-		go s.persistAuctionCloseTime(req.Bid.ItemId, newCloseAt)
-	}
-
-	top := book.Top()
-	isTop := top != nil && top.BidID == bid.BidID
-
-	go s.persistBid(bid)
 
 	var outbidBidProto *pb.Bid
 
-	if outbidBid != nil {
-		outbidBidProto = bidToProto(outbidBid)
+	if result.OutbidBid != nil {
+		outbidBidProto = bidToProto(result.OutbidBid)
 	}
 
 	return &pb.PlaceBidResponse{
 		Accepted:            true,
-		YourBid:             bidToProto(bid),
-		IsTopBid:            isTop,
-		CurrentHighestPrice: top.Price,
-		ClosesAt:            timestamppb.New(book.CloseAt),
+		YourBid:             bidToProto(result.YourBid),
+		IsTopBid:            true,
+		CurrentHighestPrice: result.CurrentHighestPrice,
+		ClosesAt:            timestamppb.New(result.ClosesAt),
 		OutbidBid:           outbidBidProto,
 	}, nil
 }
+
 func (s *Server) persistBid(bid *service.Bid) {
 	protoBid := &pb.Bid{
 		BidId:       bid.BidID,
@@ -181,7 +163,10 @@ func (s *Server) persistBid(bid *service.Bid) {
 	}
 }
 
-func (s *Server) CancelBid(ctx context.Context, req *pb.CancelBidRequest) (*pb.CancelBidResponse, error) {
+func (s *Server) CancelBid(
+	ctx context.Context,
+	req *pb.CancelBidRequest,
+) (*pb.CancelBidResponse, error) {
 	s.BooksMu.RLock()
 	book, exists := s.Books[req.ItemId]
 	s.BooksMu.RUnlock()
@@ -204,13 +189,12 @@ func (s *Server) CancelBid(ctx context.Context, req *pb.CancelBidRequest) (*pb.C
 	go s.persistCancel(bid)
 
 	return &pb.CancelBidResponse{
-	Cancelled: true,
-	Bid:       bidToProto(bid),
-}, nil
+		Cancelled: true,
+		Bid:       bidToProto(bid),
+	}, nil
 }
 
 func (s *Server) persistCancel(bid *service.Bid) {
-
 	event := &pb.Event{
 		EventId:   uuid.NewString(),
 		EventType: "BID_CANCELLED",
@@ -232,12 +216,16 @@ func (s *Server) persistCancel(bid *service.Bid) {
 		log.Printf("persistence cancel call failed for bid %s: %v", bid.BidID, err)
 		return
 	}
+
 	if !resp.Success {
 		log.Printf("persistence rejected cancel for bid %s: %s", bid.BidID, resp.Error)
 	}
 }
 
-func (s *Server) GetTopBid(ctx context.Context, req *pb.GetTopBidRequest) (*pb.GetTopBidResponse, error) {
+func (s *Server) GetTopBid(
+	ctx context.Context,
+	req *pb.GetTopBidRequest,
+) (*pb.GetTopBidResponse, error) {
 	s.BooksMu.RLock()
 	book, exists := s.Books[req.ItemId]
 	s.BooksMu.RUnlock()
@@ -257,16 +245,23 @@ func (s *Server) GetTopBid(ctx context.Context, req *pb.GetTopBidRequest) (*pb.G
 	}, nil
 }
 
-func (s *Server) CloseAuction(ctx context.Context, req *pb.CloseAuctionRequest) (*pb.CloseAuctionResponse, error) {
+func (s *Server) CloseAuction(
+	ctx context.Context,
+	req *pb.CloseAuctionRequest,
+) (*pb.CloseAuctionResponse, error) {
 	s.BooksMu.RLock()
 	book, exists := s.Books[req.ItemId]
 	s.BooksMu.RUnlock()
 
 	if !exists {
-		return &pb.CloseAuctionResponse{Closed: false, Reason: "auction not found"}, nil
+		return &pb.CloseAuctionResponse{
+			Closed: false,
+			Reason: "auction not found",
+		}, nil
 	}
 
 	closed, alreadyClosed, reason := book.SafeClose(req.ExpectedCloseAt.AsTime())
+
 	return &pb.CloseAuctionResponse{
 		Closed:        closed,
 		AlreadyClosed: alreadyClosed,
@@ -287,7 +282,7 @@ func (s *Server) persistAuctionCloseTime(itemID string, closesAt time.Time) {
 	)
 
 	if err != nil {
-		log.Printf("failed to update auction close time for %s: %v", itemID, err)
+		log.Printf("failed to update close time for %s: %v", itemID, err)
 		return
 	}
 
@@ -325,15 +320,14 @@ func (s *Server) RecoverBooks(ctx context.Context) error {
 		return err
 	}
 
-	// eventsResp.Events is already ordered by created_at ASC.
-	// Therefore, the last event seen for each bid is the latest event.
+	// Events are expected to be ordered by created_at ASC.
+	// The latest event for each bid determines its recovery state.
 	latestByBid := make(map[string]*pb.Event)
 
 	for _, event := range eventsResp.Events {
 		latestByBid[event.BidId] = event
 	}
 
-	// Group only the bids whose latest event is BID_PLACED.
 	eventsByAuction := make(map[string][]service.BidPlacedEvent)
 
 	for _, event := range latestByBid {
@@ -401,7 +395,11 @@ func (s *Server) OpenAuction(
 
 	return &pb.OpenAuctionResponse{Opened: true}, nil
 }
-func (s *Server) ListActiveBids(ctx context.Context, req *pb.ListActiveBidsRequest) (*pb.ListActiveBidsResponse, error) {
+
+func (s *Server) ListActiveBids(
+	ctx context.Context,
+	req *pb.ListActiveBidsRequest,
+) (*pb.ListActiveBidsResponse, error) {
 	s.BooksMu.RLock()
 	book, exists := s.Books[req.ItemId]
 	s.BooksMu.RUnlock()

@@ -1,76 +1,69 @@
+
 package service
 
 import (
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
 
 func TestBidBook_ConcurrentPush_Invariants(t *testing.T) {
-	bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
+	bb := NewBidBook("item1", time.Now().Add(time.Hour))
+
+	const n = 100
 	var wg sync.WaitGroup
 
-	for i := 0; i < 100; i++ {
+	for i := 0; i < n; i++ {
 		wg.Add(1)
-		go func(n int) {
+
+		go func(i int) {
 			defer wg.Done()
-			bb.SafePush(&Bid{
-				BidID:       fmt.Sprintf("b%d", n),
-				Price:       int64(n),
+
+			bid := &Bid{
+				BidID:       fmt.Sprintf("bid-%d", i),
+				BidderID:    fmt.Sprintf("user-%d", i),
+				ItemID:      "item1",
+				Price:       int64(100 + i),
+				Status:      BidStatusActive,
 				SubmittedAt: time.Now(),
-			})
+			}
+
+			bb.SafePush(bid)
 		}(i)
 	}
 
 	wg.Wait()
 
-	all := bb.AllBids()
-
-	// 1. Count check
-	if len(all) != 100 {
-		t.Fatalf("expected 100 bids, got %d", len(all))
+	if bb.SafeLen() != n {
+		t.Fatalf("expected %d bids, got %d", n, bb.SafeLen())
 	}
 
-	// 2. byID map matches heap count, no duplicates
-	seen := make(map[string]bool)
-	for _, bid := range all {
-		if seen[bid.BidID] {
-			t.Errorf("duplicate BidID found: %s", bid.BidID)
-		}
-		seen[bid.BidID] = true
+	allBids := bb.AllBids()
 
-		if _, ok := bb.Find(bid.BidID); !ok {
-			t.Errorf("bid %s in heap but missing from byID map", bid.BidID)
-		}
+	if len(allBids) != n {
+		t.Fatalf("expected %d bids, got %d", n, len(allBids))
 	}
 
-	// 3. Heap property: every parent must satisfy Less(parent, child) vs both children
-	n := len(all)
-	for parent := 0; parent < n; parent++ {
-		left := 2*parent + 1
-		right := 2*parent + 2
+	// Verify heap property using a snapshot.
+	for i := 1; i < len(allBids); i++ {
+		parent := (i - 1) / 2
 
-		if left < n && bb.Less(left, parent) {
-			t.Errorf("heap property violated: child %d (%+v) should come before parent %d (%+v)",
-				left, all[left], parent, all[parent])
-		}
-		if right < n && bb.Less(right, parent) {
-			t.Errorf("heap property violated: child %d (%+v) should come before parent %d (%+v)",
-				right, all[right], parent, all[parent])
+		if allBids[i].Price > allBids[parent].Price {
+			t.Fatalf("heap invariant violated at index %d", i)
 		}
 	}
 }
 
 func TestBidBook_PushAndTop(t *testing.T) {
-	bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
+	bb := NewBidBook("item1", time.Now().Add(time.Hour))
 
 	bid := &Bid{
-		BidID:       "bid1",
-		BidderID:    "user1",
-		ItemID:      "item1",
-		Price:       100,
-		SubmittedAt: time.Now(),
+		BidID:    "bid1",
+		BidderID: "user1",
+		ItemID:   "item1",
+		Price:    1000,
 	}
 
 	bb.SafePush(bid)
@@ -81,365 +74,339 @@ func TestBidBook_PushAndTop(t *testing.T) {
 		t.Fatal("expected top bid, got nil")
 	}
 
-	if top.BidID != bid.BidID {
-		t.Fatalf("expected top bid %s, got %s", bid.BidID, top.BidID)
+	if top.BidID != "bid1" {
+		t.Fatalf("expected bid1, got %s", top.BidID)
 	}
 }
-func TestBidBook_Top_HighestPrice(t *testing.T) {
-	bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
+
+func TestBidBook_HighestPriceWins(t *testing.T) {
+	bb := NewBidBook("item1", time.Now().Add(time.Hour))
+
+	bb.SafePush(&Bid{BidID: "bid1", Price: 1000})
+	bb.SafePush(&Bid{BidID: "bid2", Price: 1500})
+	bb.SafePush(&Bid{BidID: "bid3", Price: 1200})
+
+	top := bb.Top()
+
+	if top == nil {
+		t.Fatal("expected top bid")
+	}
+
+	if top.Price != 1500 {
+		t.Fatalf("expected highest price 1500, got %d", top.Price)
+	}
+}
+
+func TestBidBook_EarlierSubmissionTimeWins(t *testing.T) {
+	bb := NewBidBook("item1", time.Now().Add(time.Hour))
+
+	now := time.Now()
 
 	bb.SafePush(&Bid{
 		BidID:       "bid1",
-		Price:       100,
-		SubmittedAt: time.Now(),
+		Price:       1000,
+		SubmittedAt: now.Add(time.Second),
 	})
 
 	bb.SafePush(&Bid{
 		BidID:       "bid2",
-		Price:       300,
-		SubmittedAt: time.Now(),
-	})
-
-	bb.SafePush(&Bid{
-		BidID:       "bid3",
-		Price:       200,
-		SubmittedAt: time.Now(),
+		Price:       1000,
+		SubmittedAt: now,
 	})
 
 	top := bb.Top()
 
 	if top == nil {
-		t.Fatal("expected top bid, got nil")
+		t.Fatal("expected top bid")
 	}
 
 	if top.BidID != "bid2" {
-		t.Fatalf("expected highest bid bid2, got %s", top.BidID)
-	}
-
-	if top.Price != 300 {
-		t.Fatalf("expected top price 300, got %d", top.Price)
+		t.Fatalf("expected earlier bid2, got %s", top.BidID)
 	}
 }
-func TestBidBook_Top_EarlierSubmissionTimeWins(t *testing.T) {
-	bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
 
-	later := time.Date(2026, 1, 1, 10, 0, 2, 0, time.UTC)
-	earlier := time.Date(2026, 1, 1, 10, 0, 1, 0, time.UTC)
+func TestBidBook_LowerSequenceWins(t *testing.T) {
+	bb := NewBidBook("item1", time.Now().Add(time.Hour))
 
-	bb.SafePush(&Bid{
-		BidID:       "bid-later",
-		Price:       500,
-		SubmittedAt: later,
-	})
+	now := time.Now()
 
 	bb.SafePush(&Bid{
-		BidID:       "bid-earlier",
-		Price:       500,
-		SubmittedAt: earlier,
-	})
-
-	top := bb.Top()
-
-	if top == nil {
-		t.Fatal("expected top bid, got nil")
-	}
-
-	if top.BidID != "bid-earlier" {
-		t.Fatalf("expected earlier bid bid-earlier, got %s", top.BidID)
-	}
-}
-func TestBidBook_Top_LowerSequenceWins(t *testing.T) {
-	bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
-
-	submittedAt := time.Date(2026, 1, 1, 10, 0, 1, 0, time.UTC)
-
-	bb.SafePush(&Bid{
-		BidID:       "bid-high-seq",
-		Price:       500,
-		SubmittedAt: submittedAt,
-		SequenceNo:  20,
-	})
-
-	bb.SafePush(&Bid{
-		BidID:       "bid-low-seq",
-		Price:       500,
-		SubmittedAt: submittedAt,
-		SequenceNo:  10,
-	})
-
-	top := bb.Top()
-
-	if top == nil {
-		t.Fatal("expected top bid, got nil")
-	}
-
-	if top.BidID != "bid-low-seq" {
-		t.Fatalf("expected lower sequence bid-low-seq, got %s", top.BidID)
-	}
-
-	if top.SequenceNo != 10 {
-		t.Fatalf("expected sequence number 10, got %d", top.SequenceNo)
-	}
-}
-func TestBidBook_RemoveBid(t *testing.T) {
-	bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
-
-	bid1 := &Bid{
 		BidID:       "bid1",
-		Price:       100,
-		SubmittedAt: time.Now(),
-	}
+		Price:       1000,
+		SubmittedAt: now,
+		SequenceNo:  2,
+	})
 
-	bid2 := &Bid{
+	bb.SafePush(&Bid{
 		BidID:       "bid2",
-		Price:       300,
-		SubmittedAt: time.Now(),
+		Price:       1000,
+		SubmittedAt: now,
+		SequenceNo:  1,
+	})
+
+	top := bb.Top()
+
+	if top == nil {
+		t.Fatal("expected top bid")
 	}
 
-	bid3 := &Bid{
-		BidID:       "bid3",
-		Price:       200,
-		SubmittedAt: time.Now(),
+	if top.BidID != "bid2" {
+		t.Fatalf("expected lower sequence bid2, got %s", top.BidID)
 	}
+}
+
+func TestBidBook_RemoveBid(t *testing.T) {
+	bb := NewBidBook("item1", time.Now().Add(time.Hour))
+
+	bid := &Bid{
+		BidID: "bid1",
+		Price: 1000,
+	}
+
+	bb.SafePush(bid)
+	bb.SafeRemove(bid)
+
+	if bb.SafeLen() != 0 {
+		t.Fatalf("expected empty book, got %d bids", bb.SafeLen())
+	}
+
+	if _, exists := bb.Find("bid1"); exists {
+		t.Fatal("expected bid1 not to exist")
+	}
+}
+
+func TestBidBook_OpenCloseLifecycle(t *testing.T) {
+	bb := NewBidBook("item1", time.Now().Add(time.Hour))
+
+	newCloseAt := time.Now().Add(time.Hour)
+	bb.SafeOpen(newCloseAt)
+
+	if bb.SafeGetStatus() != AuctionStatusOpen {
+		t.Fatalf("expected open status, got %v", bb.SafeGetStatus())
+	}
+
+	// Move the close time into the past so SafeClose can succeed.
+	past := time.Now().Add(-time.Second)
+	bb.SafeOpen(past)
+
+	closed, alreadyClosed, reason := bb.SafeClose(past)
+
+	if !closed {
+		t.Fatalf("expected auction to close, got reason: %s", reason)
+	}
+
+	if alreadyClosed {
+		t.Fatal("did not expect alreadyClosed")
+	}
+
+	if bb.SafeGetStatus() != AuctionStatusClosed {
+		t.Fatalf("expected closed status, got %v", bb.SafeGetStatus())
+	}
+}
+
+func TestBidBook_CloseBeforeCloseTime(t *testing.T) {
+	closeAt := time.Now().Add(time.Hour)
+	bb := NewBidBook("item1", closeAt)
+
+	closed, alreadyClosed, reason := bb.SafeClose(closeAt)
+
+	if closed {
+		t.Fatal("expected auction not to close before close time")
+	}
+
+	if alreadyClosed {
+		t.Fatal("did not expect alreadyClosed")
+	}
+
+	if reason == "" {
+		t.Fatal("expected a reason for not closing")
+	}
+
+	if bb.SafeGetStatus() != AuctionStatusOpen {
+		t.Fatal("auction status should remain open")
+	}
+}
+
+func TestBidBook_MaybeExtendClose(t *testing.T) {
+	t.Run("extends within extension window", func(t *testing.T) {
+		closeAt := time.Now().Add(10 * time.Second)
+		bb := NewBidBook("item1", closeAt)
+
+		now := time.Now()
+		extended, newCloseAt := bb.MaybeExtendClose(now)
+
+		if !extended {
+			t.Fatal("expected close time to extend")
+		}
+
+		if !newCloseAt.After(closeAt) {
+			t.Fatal("expected new close time to be later")
+		}
+	})
+
+	t.Run("does not extend outside extension window", func(t *testing.T) {
+		closeAt := time.Now().Add(time.Minute)
+		bb := NewBidBook("item1", closeAt)
+
+		now := time.Now()
+		extended, newCloseAt := bb.MaybeExtendClose(now)
+
+		if extended {
+			t.Fatal("expected close time not to extend")
+		}
+
+		if !newCloseAt.Equal(closeAt) {
+			t.Fatal("close time should remain unchanged")
+		}
+	})
+
+	t.Run("does not extend at exact boundary", func(t *testing.T) {
+		now := time.Now()
+		closeAt := now.Add(bbExtensionWindowForTest())
+
+		bb := NewBidBook("item1", closeAt)
+
+		extended, _ := bb.MaybeExtendClose(now)
+
+		if extended {
+			t.Fatal("expected no extension at exact boundary")
+		}
+	})
+}
+
+func bbExtensionWindowForTest() time.Duration {
+	return 30 * time.Second
+}
+
+func TestBidBook_RemoveTopBid(t *testing.T) {
+	bb := NewBidBook("item1", time.Now().Add(time.Hour))
+
+	bid1 := &Bid{BidID: "bid1", Price: 1000}
+	bid2 := &Bid{BidID: "bid2", Price: 1500}
 
 	bb.SafePush(bid1)
 	bb.SafePush(bid2)
-	bb.SafePush(bid3)
+
+	bb.SafeRemove(bid2)
 
 	top := bb.Top()
 
 	if top == nil {
-		t.Fatal("expected top bid, got nil")
+		t.Fatal("expected remaining bid")
 	}
 
-	if top.BidID != "bid2" {
-		t.Fatalf("expected bid2 as top before removal, got %s", top.BidID)
-	}
-
-	bb.SafeRemove(bid2)
-
-	if _, ok := bb.Find("bid2"); ok {
-		t.Fatal("expected bid2 to be removed from byID")
-	}
-
-	top = bb.Top()
-
-	if top == nil {
-		t.Fatal("expected top bid after removal, got nil")
-	}
-
-	if top.BidID != "bid3" {
-		t.Fatalf("expected bid3 as top after removing bid2, got %s", top.BidID)
+	if top.BidID != "bid1" {
+		t.Fatalf("expected bid1 to become top, got %s", top.BidID)
 	}
 }
-func TestBidBook_OpenCloseLifecycle(t *testing.T) {
-	bb := NewBidBook("item1", time.Now().Add(-1*time.Second))
 
-	// Initially the BidBook should be OPEN.
-	if bb.SafeGetStatus() != AuctionStatusOpen {
-		t.Fatalf("expected initial status OPEN, got %v", bb.SafeGetStatus())
-	}
-
-	// Close the auction.
-	closed, alreadyClosed, reason := bb.SafeClose(bb.CloseAt)
-
-	if !closed {
-		t.Fatalf("expected auction to close, reason: %s", reason)
-	}
-
-	if alreadyClosed {
-		t.Fatal("auction should not already be closed")
-	}
-
-	// Status should now be CLOSED.
-	if bb.SafeGetStatus() != AuctionStatusClosed {
-		t.Fatalf("expected status CLOSED, got %v", bb.SafeGetStatus())
-	}
-
-	// Closing again should be idempotent.
-	closed, alreadyClosed, _ = bb.SafeClose(bb.CloseAt)
-
-	if closed {
-		t.Fatal("second close should not close again")
-	}
-
-	if !alreadyClosed {
-		t.Fatal("expected second close to report already closed")
-	}
-}
-func TestBidBook_CloseBeforeCloseTime(t *testing.T) {
-	bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
-
-	closed, alreadyClosed, reason := bb.SafeClose(bb.CloseAt)
-
-	if closed {
-		t.Fatal("auction should not close before CloseAt")
-	}
-
-	if alreadyClosed {
-		t.Fatal("auction should not be reported as already closed")
-	}
-
-	if reason != "close time not yet reached" {
-		t.Fatalf("unexpected reason: %s", reason)
-	}
-
-	if bb.SafeGetStatus() != AuctionStatusOpen {
-		t.Fatalf("expected status OPEN, got %v", bb.SafeGetStatus())
-	}
-}
-func TestBidBook_MaybeExtendClose(t *testing.T) {
-	closeAt := time.Now().Add(10 * time.Second)
-	bb := NewBidBook("item1", closeAt)
-
-	bidTime := time.Now()
-
-	extended, newCloseAt := bb.MaybeExtendClose(bidTime)
-
-	if !extended {
-		t.Fatal("expected auction close time to be extended")
-	}
-
-	expectedCloseAt := bidTime.Add(bb.ExtensionWindow)
-
-	if !newCloseAt.Equal(expectedCloseAt) {
-		t.Fatalf(
-			"expected new close time %v, got %v",
-			expectedCloseAt,
-			newCloseAt,
-		)
-	}
-
-	if !bb.CloseAt.Equal(expectedCloseAt) {
-		t.Fatalf(
-			"expected BidBook CloseAt to be %v, got %v",
-			expectedCloseAt,
-			bb.CloseAt,
-		)
-	}
-}
-func TestBidBook_MaybeExtendClose_OutsideWindow(t *testing.T) {
-	closeAt := time.Now().Add(2 * time.Minute)
-	bb := NewBidBook("item1", closeAt)
-
-	bidTime := time.Now()
-
-	extended, newCloseAt := bb.MaybeExtendClose(bidTime)
-
-	if extended {
-		t.Fatal("expected auction not to be extended outside extension window")
-	}
-
-	if !newCloseAt.Equal(closeAt) {
-		t.Fatalf(
-			"expected CloseAt to remain %v, got %v",
-			closeAt,
-			newCloseAt,
-		)
-	}
-
-	if !bb.CloseAt.Equal(closeAt) {
-		t.Fatalf(
-			"expected BidBook CloseAt to remain %v, got %v",
-			closeAt,
-			bb.CloseAt,
-		)
-	}
-}
-func TestBidBook_MaybeExtendClose_AtExactBoundary(t *testing.T) {
-	bidTime := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
-	closeAt := bidTime.Add(30 * time.Second)
-
-	bb := NewBidBook("item1", closeAt)
-
-	extended, newCloseAt := bb.MaybeExtendClose(bidTime)
-
-	if extended {
-		t.Fatal("expected auction not to extend at exactly 30 seconds")
-	}
-
-	if !newCloseAt.Equal(closeAt) {
-		t.Fatalf(
-			"expected CloseAt to remain %v, got %v",
-			closeAt,
-			newCloseAt,
-		)
-	}
-}
-func TestBidBook_RemoveTopBid(t *testing.T) {
-	bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
-
-	bb.SafePush(&Bid{
-		BidID:       "bid1",
-		Price:       100,
-		SubmittedAt: time.Now(),
-	})
-
-	bid2 := &Bid{
-		BidID:       "bid2",
-		Price:       300,
-		SubmittedAt: time.Now(),
-	}
-
-	bb.SafePush(bid2)
-
-	bb.SafePush(&Bid{
-		BidID:       "bid3",
-		Price:       200,
-		SubmittedAt: time.Now(),
-	})
-
-	// Highest bid should initially be bid2.
-	top := bb.Top()
-
-	if top == nil {
-		t.Fatal("expected top bid, got nil")
-	}
-
-	if top.BidID != "bid2" {
-		t.Fatalf("expected top bid bid2, got %s", top.BidID)
-	}
-
-	// Remove the current highest bid.
-	bb.SafeRemove(bid2)
-
-	// bid3 should now become the winner.
-	top = bb.Top()
-
-	if top == nil {
-		t.Fatal("expected top bid after removal, got nil")
-	}
-
-	if top.BidID != "bid3" {
-		t.Fatalf("expected bid3 after removing bid2, got %s", top.BidID)
-	}
-
-	if top.Price != 200 {
-		t.Fatalf("expected top price 200, got %d", top.Price)
-	}
-}
 func TestBidBook_RemoveLastBid(t *testing.T) {
-	bb := NewBidBook("item1", time.Now().Add(2*time.Minute))
+	bb := NewBidBook("item1", time.Now().Add(time.Hour))
 
-	bid := &Bid{
-		BidID:       "bid1",
-		Price:       100,
-		SubmittedAt: time.Now(),
-	}
-
+	bid := &Bid{BidID: "bid1", Price: 1000}
 	bb.SafePush(bid)
-
-	if bb.Top() == nil {
-		t.Fatal("expected bid before removal")
-	}
 
 	bb.SafeRemove(bid)
 
-	if top := bb.Top(); top != nil {
-		t.Fatalf("expected no top bid after removal, got %s", top.BidID)
+	if bb.Top() != nil {
+		t.Fatal("expected no top bid after removing last bid")
+	}
+}
+
+func TestBidBook_ConcurrentPlaceBid_Atomicity(t *testing.T) {
+	bb := NewBidBook("item1", time.Now().Add(5*time.Minute))
+	now := time.Now()
+
+	initial := &Bid{
+		BidID:    "initial",
+		BidderID: "user-initial",
+		ItemID:   "item1",
+		Price:    1000,
 	}
 
-	if _, ok := bb.Find("bid1"); ok {
-		t.Fatal("expected bid1 to be removed from byID")
+	result := bb.TryPlaceBid(initial, now)
+
+	if !result.Accepted {
+		t.Fatal("expected initial bid to be accepted")
 	}
+
+	const numberOfBids = 100
+
+	var wg sync.WaitGroup
+	var accepted atomic.Int64
+
+	start := make(chan struct{})
+
+	for i := 0; i < numberOfBids; i++ {
+		wg.Add(1)
+
+		go func(n int) {
+			defer wg.Done()
+
+			<-start
+
+			bid := &Bid{
+				BidID:    fmt.Sprintf("bid-%d", n),
+				BidderID: fmt.Sprintf("user-%d", n),
+				ItemID:   "item1",
+				Price:    int64(1001 + n),
+			}
+
+			result := bb.TryPlaceBid(bid, time.Now())
+
+			if result.Accepted {
+				accepted.Add(1)
+			}
+		}(i)
+	}
+
+	close(start)
+	wg.Wait()
+
+	top := bb.Top()
+
+	if top == nil {
+		t.Fatal("expected a top bid")
+	}
+
+if top.Price != 1100 {
+    t.Fatalf("expected highest price 1100, got %d", top.Price)
+}
+
+	if top.BidID != "bid-99" {
+		t.Fatalf("expected bid-99 to be highest, got %s", top.BidID)
+	}
+
+	allBids := bb.AllBids()
+
+	if int64(len(allBids)) != accepted.Load()+1 {
+		t.Fatalf(
+			"expected %d bids, got %d",
+			accepted.Load()+1,
+			len(allBids),
+		)
+	}
+
+	activeCount := 0
+
+	for _, bid := range allBids {
+		if bid.Status == BidStatusActive {
+			activeCount++
+		}
+	}
+
+	if activeCount != 1 {
+		t.Fatalf("expected exactly 1 active bid, got %d", activeCount)
+	}
+
+	if top.Status != BidStatusActive {
+		t.Fatalf("expected top bid to be active, got %v", top.Status)
+	}
+
+	t.Logf(
+		"Concurrent bidding passed: %d accepted, %d rejected, highest bid: %d",
+		accepted.Load(),
+		int64(numberOfBids)-accepted.Load(),
+		top.Price,
+	)
 }

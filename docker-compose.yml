@@ -198,8 +198,8 @@ services:
       context: ./priceflow-frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_BASE_URL: http://localhost:8081
-        VITE_WS_BASE_URL: ws://localhost:8081
+        VITE_API_BASE_URL: /api
+        VITE_WS_BASE_URL: ""
         VITE_CLOUDINARY_CLOUD_NAME: driapshxj
         VITE_CLOUDINARY_UPLOAD_PRESET: priceflow_auction_images
         VITE_RAZORPAY_KEY_ID: rzp_test_SjLBPQRolOyB8r

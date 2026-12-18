@@ -1,16 +1,15 @@
+
 import { useEffect } from "react";
 
 export default function useAuctionWebSocket(auctionId, onMessage) {
   useEffect(() => {
-    if (!auctionId) {
-      return;
-    }
+    if (!auctionId) return;
 
-    const wsBaseUrl =
-      import.meta.env.VITE_WS_BASE_URL || "ws://localhost:8081";
+    const protocol =
+      window.location.protocol === "https:" ? "wss:" : "ws:";
 
     const ws = new WebSocket(
-      `${wsBaseUrl}/ws/auctions/${auctionId}`
+      `${protocol}//${window.location.host}/ws/auctions/${auctionId}`
     );
 
     ws.onopen = () => {
@@ -34,8 +33,6 @@ export default function useAuctionWebSocket(auctionId, onMessage) {
       console.log("WebSocket disconnected:", auctionId);
     };
 
-    return () => {
-      ws.close();
-    };
+    return () => ws.close();
   }, [auctionId, onMessage]);
 }

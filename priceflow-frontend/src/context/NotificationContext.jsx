@@ -382,14 +382,10 @@ export function NotificationProvider({ children }) {
     function connectWs() {
       if (!isMounted) return;
 
-      const protocol =
-        window.location.protocol === "https:" ? "wss:" : "ws:";
-      const host = window.location.hostname || "localhost";
+const protocol =
+  window.location.protocol === "https:" ? "wss:" : "ws:";
 
-      const wsBaseUrl =
-        import.meta.env.VITE_WS_BASE_URL || `${protocol}//${host}:8081`;
-
-      const wsUrl = `${wsBaseUrl}/ws`;
+const wsUrl = `${protocol}//${window.location.host}/ws`;
 
       try {
         const ws = new WebSocket(wsUrl);

@@ -2,6 +2,10 @@
 .env
 .env.*
 !.env.example
+.env.prod
+
+# Docker archives
+/priceflow-bid-gateway.tar
 
 # Go
 *.exe

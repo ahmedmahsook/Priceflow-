@@ -1,0 +1,179 @@
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: priceflow
+      POSTGRES_PASSWORD: priceflow
+      POSTGRES_DB: priceflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/01-init-db.sh:ro
+      - ../services/auth-service/migrations:/migrations/auth:ro
+      - ../services/wallet-service/migrations:/migrations/wallet:ro
+      - ../services/notification-service/migrations:/migrations/notification:ro
+      - ../services/escrow-service/migrations:/migrations/escrow:ro
+      - ../services/payment-service/migrations:/migrations/payment:ro
+      - ../services/persistence-service/migrations:/migrations/persistence:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U priceflow -d priceflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  auth-service:
+    image: 184285999214.dkr.ecr.ap-south-1.amazonaws.com/priceflow-backend:auth-service
+    environment:
+      AUTH_DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow_auth?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  wallet-service:
+    image: 184285999214.dkr.ecr.ap-south-1.amazonaws.com/priceflow-backend:wallet-service
+    environment:
+      WALLET_DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow_wallet?sslmode=disable
+      PLATFORM_WALLET_ID: ${PLATFORM_WALLET_ID:?PLATFORM_WALLET_ID is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  notification-service:
+    image: 184285999214.dkr.ecr.ap-south-1.amazonaws.com/priceflow-backend:notification-service
+    environment:
+      NOTIFICATION_DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow_notification?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  escrow-service:
+    image: 184285999214.dkr.ecr.ap-south-1.amazonaws.com/priceflow-backend:escrow-service
+    environment:
+      ESCROW_DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow_escrow?sslmode=disable
+      WALLET_SERVICE_ADDR: wallet-service:50054
+      PLATFORM_WALLET_ID: ${PLATFORM_WALLET_ID:?PLATFORM_WALLET_ID is required}
+      PLATFORM_FEE_PERCENT: ${PLATFORM_FEE_PERCENT:-2}
+      ESCROW_PROTECTION_PERIOD: ${ESCROW_PROTECTION_PERIOD:-168h}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      wallet-service:
+        condition: service_started
+    restart: unless-stopped
+
+  payment-service:
+    image: 184285999214.dkr.ecr.ap-south-1.amazonaws.com/priceflow-backend:payment-service
+    environment:
+      PAYMENT_SERVICE_PORT: "50056"
+      PAYMENT_DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow_payment?sslmode=disable
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:?RAZORPAY_KEY_ID is required}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:?RAZORPAY_KEY_SECRET is required}
+      WALLET_SERVICE_ADDR: wallet-service:50054
+    depends_on:
+      postgres:
+        condition: service_healthy
+      wallet-service:
+        condition: service_started
+    restart: unless-stopped
+
+  persistence-service:
+    image: 184285999214.dkr.ecr.ap-south-1.amazonaws.com/priceflow-backend:persistence-service
+    environment:
+      DATABASE_URL: postgres://priceflow:priceflow@postgres:5432/priceflow?sslmode=disable
+      ESCROW_SERVICE_ADDR: escrow-service:50055
+      NOTIFICATION_SERVICE_ADDR: notification-service:50057
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 50052"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      escrow-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    restart: unless-stopped
+
+  bid-book-engine:
+    image: 184285999214.dkr.ecr.ap-south-1.amazonaws.com/priceflow-backend:bid-book-engine
+    environment:
+      PERSISTENCE_SERVICE_ADDR: persistence-service:50052
+    depends_on:
+      persistence-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  matching-service:
+    image: 184285999214.dkr.ecr.ap-south-1.amazonaws.com/priceflow-backend:matching-service
+    environment:
+      BID_BOOK_ENGINE_ADDR: bid-book-engine:50051
+      PERSISTENCE_SERVICE_ADDR: persistence-service:50052
+      ESCROW_SERVICE_ADDR: escrow-service:50055
+      WALLET_SERVICE_ADDR: wallet-service:50054
+      ORDER_SERVICE_ADDR: persistence-service:50052
+      NOTIFICATION_SERVICE_ADDR: notification-service:50057
+    depends_on:
+      bid-book-engine:
+        condition: service_started
+      persistence-service:
+        condition: service_healthy
+      escrow-service:
+        condition: service_started
+      wallet-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    restart: unless-stopped
+
+  bid-gateway:
+    image: 184285999214.dkr.ecr.ap-south-1.amazonaws.com/priceflow-backend:bid-gateway
+    environment:
+      BID_GATEWAY_PORT: "8081"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      AUTH_SERVICE_ADDR: auth-service:50053
+      PERSISTENCE_SERVICE_ADDR: persistence-service:50052
+      BID_BOOK_ENGINE_ADDR: bid-book-engine:50051
+      WALLET_SERVICE_ADDR: wallet-service:50054
+      PAYMENT_SERVICE_ADDR: payment-service:50056
+      ORDER_SERVICE_ADDR: persistence-service:50052
+      DISPUTE_SERVICE_ADDR: persistence-service:50052
+      ESCROW_SERVICE_ADDR: escrow-service:50055
+      NOTIFICATION_SERVICE_ADDR: notification-service:50057
+    ports:
+      - "8081:8081"
+    depends_on:
+      auth-service:
+        condition: service_started
+      persistence-service:
+        condition: service_healthy
+      bid-book-engine:
+        condition: service_started
+      wallet-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      escrow-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    image: 184285999214.dkr.ecr.ap-south-1.amazonaws.com/priceflow-backend:frontend
+    ports:
+      - "80:80"
+    depends_on:
+      bid-gateway:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:

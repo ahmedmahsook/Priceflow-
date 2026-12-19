@@ -1,3 +1,4 @@
+
 package service
 
 import (
@@ -77,9 +78,28 @@ func cloneBid(bid *Bid) *Bid {
 	return &copied
 }
 
+// advanceSequenceCounter ensures seqCounter is at least sequenceNo.
+// It never decreases the counter.
+func (b *BidBook) advanceSequenceCounter(sequenceNo int64) {
+	for {
+		current := atomic.LoadInt64(&b.seqCounter)
+
+		if current >= sequenceNo {
+			return
+		}
+
+		if atomic.CompareAndSwapInt64(
+			&b.seqCounter,
+			current,
+			sequenceNo,
+		) {
+			return
+		}
+	}
+}
+
 // Heap interface methods.
-// These methods must be called while holding b.mu,
-// either directly or through the safe wrapper methods.
+// These methods must only be called while holding b.mu.
 
 func (b *BidBook) Len() int {
 	return len(b.bids)
@@ -106,13 +126,20 @@ func (b *BidBook) Swap(i, j int) {
 func (b *BidBook) Push(x any) {
 	bid := x.(*Bid)
 
-	if bid.SequenceNo == 0 {
-		bid.SequenceNo = atomic.AddInt64(&b.seqCounter, 1)
+	// Store an independent copy to prevent external mutation.
+	storedBid := cloneBid(bid)
+
+	if storedBid.SequenceNo == 0 {
+		storedBid.SequenceNo = atomic.AddInt64(&b.seqCounter, 1)
+	} else {
+		// Important for replay: restore the counter to at least
+		// the highest sequence number already present.
+		b.advanceSequenceCounter(storedBid.SequenceNo)
 	}
 
-	bid.index = len(b.bids)
-	b.bids = append(b.bids, bid)
-	b.byID[bid.BidID] = bid
+	storedBid.index = len(b.bids)
+	b.bids = append(b.bids, storedBid)
+	b.byID[storedBid.BidID] = storedBid
 }
 
 func (b *BidBook) Pop() any {
@@ -145,7 +172,7 @@ func (b *BidBook) Top() *Bid {
 		return nil
 	}
 
-	return b.bids[0]
+	return cloneBid(b.bids[0])
 }
 
 func (b *BidBook) Find(bidID string) (*Bid, bool) {
@@ -153,7 +180,11 @@ func (b *BidBook) Find(bidID string) (*Bid, bool) {
 	defer b.mu.Unlock()
 
 	bid, ok := b.byID[bidID]
-	return bid, ok
+	if !ok {
+		return nil, false
+	}
+
+	return cloneBid(bid), true
 }
 
 func (b *BidBook) AllBids() []*Bid {
@@ -171,12 +202,30 @@ func (b *BidBook) AllBids() []*Bid {
 
 // Thread-safe heap operations.
 
+
 func (b *BidBook) SafePush(bid *Bid) {
+	if bid == nil {
+		return
+	}
+
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
+	if bid.BidID == "" {
+		return
+	}
+
+	if _, exists := b.byID[bid.BidID]; exists {
+		return
+	}
+
+	if bid.SequenceNo == 0 {
+		bid.SequenceNo = atomic.AddInt64(&b.seqCounter, 1)
+	}
+
 	heap.Push(b, bid)
 }
+
 
 func (b *BidBook) SafeRemove(bid *Bid) {
 	b.mu.Lock()
@@ -187,18 +236,15 @@ func (b *BidBook) SafeRemove(bid *Bid) {
 	}
 
 	current, exists := b.byID[bid.BidID]
-	if !exists || current != bid {
+	if !exists {
 		return
 	}
 
-	heap.Remove(b, bid.index)
+	heap.Remove(b, current.index)
 }
 
 // TryPlaceBid performs the complete in-memory bidding operation
 // under one mutex lock.
-//
-// Validation, highest-bid comparison, previous bid status update,
-// heap insertion and auction extension are one atomic state transition.
 
 func (b *BidBook) TryPlaceBid(bid *Bid, now time.Time) PlaceBidResult {
 	b.mu.Lock()
@@ -231,15 +277,17 @@ func (b *BidBook) TryPlaceBid(bid *Bid, now time.Time) PlaceBidResult {
 		return result
 	}
 
-	bid.SubmittedAt = now
-	bid.Status = BidStatusActive
+	// Never mutate the caller's original bid.
+	newBid := cloneBid(bid)
+	newBid.SubmittedAt = now
+	newBid.Status = BidStatusActive
 
 	if currentTop != nil {
 		currentTop.Status = BidStatusReleased
 		result.OutbidBid = cloneBid(currentTop)
 	}
 
-	heap.Push(b, bid)
+	heap.Push(b, newBid)
 
 	remaining := b.CloseAt.Sub(now)
 
@@ -249,8 +297,8 @@ func (b *BidBook) TryPlaceBid(bid *Bid, now time.Time) PlaceBidResult {
 	}
 
 	result.Accepted = true
-	result.YourBid = cloneBid(bid)
-	result.CurrentHighestPrice = bid.Price
+	result.YourBid = cloneBid(b.byID[newBid.BidID])
+	result.CurrentHighestPrice = newBid.Price
 	result.ClosesAt = b.CloseAt
 
 	return result
